@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign In · HDYC 2027</title>
+<meta name="theme-color" content="#0b1f3a">
+<style>
+.tabs{display:flex;gap:4px;margin-bottom:16px;overflow-x:auto;padding-bottom:4px}
+.tabs button{flex:1 0 auto;padding:10px 8px;border-radius:10px;border:2px solid var(--navy);background:#fff;color:var(--navy);font-weight:700;font-size:.85rem;cursor:pointer;white-space:nowrap; transition:0.2s;}
+.tabs button.on{background:var(--navy);color:#fff}
+#jserr{display:none; background:#c0392b; color:#fff; padding:12px; font-size:0.9rem; margin-bottom:15px; border-radius:8px; font-weight:bold;}
+</style>
+</head>
+<body data-page="signin">
+<header id="site-header"></header>
+<main class="section"><div class="container" style="max-width:480px">
+  
+  <div id="jserr"></div>
+  <h1 class="center">Sign In</h1>
+  <p class="center muted">Hoima Diocesan Youth Conference 2027</p>
+  <div id="msg"></div>
+  
+  <!-- TABS -->
+  <div class="tabs">
+    <button id="tab-p" class="on" type="button">Participant (Phone)</button>
+    <button id="tab-e" type="button">Participant (Email)</button>
+    <button id="tab-s" type="button">Team / Parish</button>
+  </div>
+
+  <!-- 1. PARTICIPANT (PHONE) -->
+  <form class="card" id="form-p" autocomplete="off">
+    <h3>Open My Portal</h3>
+    <p class="small muted">Use your registration number and phone number.</p>
+    <div class="field"><label>Registration Number</label><input id="p-ref" placeholder="HDYC27-I-0001" autocapitalize="characters"></div>
+    <div class="field"><label>Phone Number</label><input id="p-phone" type="tel" placeholder="07XXXXXXXX"></div>
+    <button class="btn btn-gold btn-block" type="submit">Open Portal</button>
+    <p class="small muted center" style="margin-top:12px">Not registered? <a href="/register.html">Register here</a>.</p>
+  </form>
+
+  <!-- 2. PARTICIPANT (EMAIL) -->
+  <form class="card hidden" id="form-e" autocomplete="off">
+    <h3>Participant Email Login</h3>
+    <p class="small muted">Use the email and temporary password you received.</p>
+    <div class="field"><label>Email Address</label><input id="e-email" type="email" placeholder="you@example.com"></div>
+    <div class="field"><label>Password</label><input id="e-pass" type="password" placeholder="••••••••"></div>
+    <button class="btn btn-gold btn-block" id="e-btn" type="submit">Sign In</button>
+  </form>
+
+  <!-- 3. TEAM / PARISH -->
+  <form class="card hidden" id="form-s">
+    <h3>Team & Parish Login</h3>
+    <p class="small muted">For Admins, Treasurers, Protocol, and Parish Leaders.</p>
+    <div class="field"><label>Email</label><input id="s-email" type="email" autocomplete="username"></div>
+    <div class="field"><label>Password</label><input id="s-pass" type="password" autocomplete="current-password"></div>
+    <button class="btn btn-gold btn-block" id="s-btn" type="submit">Sign In</button>
+  </form>
+</div></main>
+<footer id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/site.js"></script>
+<script>
+// ERROR CATCHER
+window.addEventListener("error", function(e) {
+  var b = document.getElementById("jserr");
+  if(b) { b.style.display = "block"; b.textContent = "System Error: " + e.message; }
+});
+
+document.addEventListener("DOMContentLoaded", function(){
+  var $ = function(i){return document.getElementById(i);};
+  
+  function msg(t, c) { 
+    var el = $("msg");
+    if(el) el.innerHTML = t ? '<div class="alert ' + (c||"err") + '">' + t + '</div>' : ""; 
+  }
+
+  // --- 1. TAB SWITCHING (Bulletproof) ---
+  function switchTab(tabId) {
+    ["p", "e", "s"].forEach(function(x) {
+      var btn = $("tab-" + x);
+      var frm = $("form-" + x);
+      if(btn && frm) {
+        btn.classList.toggle("on", x === tabId);
+        frm.classList.toggle("hidden", x !== tabId);
+      }
+    });
+    msg("");
+  }
+
+  $("tab-p").onclick = function(){ switchTab("p"); };
+  $("tab-e").onclick = function(){ switchTab("e"); };
+  $("tab-s").onclick = function(){ switchTab("s"); };
+
+  if (location.hash === "#team" || location.hash === "#parish") switchTab("s");
+  if (location.hash === "#email") switchTab("e");
+
+  // --- 2. DATABASE CHECK ---
+  if (!window.HDYC || !HDYC.sb) {
+    document.getElementById("jserr").style.display = "block";
+    document.getElementById("jserr").textContent = "Database connection failed. Please refresh the page.";
+    return;
+  }
+
+  // --- 3. LOGIN LOGIC ---
+  
+  // Phone Login
+  $("form-p").onsubmit = function(e) {
+    e.preventDefault();
+    var ref = $("p-ref").value.trim().toUpperCase(), ph = $("p-phone").value.trim();
+    if (!ref || ph.replace(/[^0-9]/g,"").length < 9) return msg("Enter both fields.");
+    try { sessionStorage.setItem("hdyc_phone", ph); } catch(x){}
+    location.href = "/pass.html?ref=" + encodeURIComponent(ref);
+  };
+
+  // Email Login (Participant)
+  $("form-e").onsubmit = async function(e) {
+    e.preventDefault();
+    var em = $("e-email").value.trim(), pw = $("e-pass").value;
+    if (!em || !pw) return msg("Enter email and password.");
+    var b = $("e-btn"); b.disabled = true; b.textContent = "Signing in...";
+    
+    var r = await HDYC.sb.auth.signInWithPassword({ email: em, password: pw });
+    b.disabled = false; b.textContent = "Sign In";
+    
+    if (r.error) return msg("Wrong email or password. Please try again.");
+    await routeUser(r.data.user);
+  };
+
+  // Team Login
+  $("form-s").onsubmit = async function(e) {
+    e.preventDefault();
+    var em = $("s-email").value.trim(), pw = $("s-pass").value;
+    if (!em || !pw) return msg("Enter email and password.");
+    var b = $("s-btn"); b.disabled = true; b.textContent = "Signing in...";
+    
+    var r = await HDYC.sb.auth.signInWithPassword({ email: em, password: pw });
+    b.disabled = false; b.textContent = "Sign In";
+    
+    if (r.error) return msg("Wrong email or password. Please try again.");
+    await routeUser(r.data.user);
+  };
+
+  // --- 4. SMART ROUTING (Sends users to the correct page) ---
+  async function routeUser(user) {
+    if (!user) return;
+    var uid = user.id;
+    
+    // A. Check Team Members (Admin, Treasurer, Protocol)
+    var t = await HDYC.sb.from("team_members").select("role").eq("user_id", uid).limit(1);
+    if (t.data && t.data.length > 0) {
+      var role = t.data[0].role || "Admin";
+      if (role === "Treasurer") { location.href = "/treasury.html"; return; }
+      location.href = "/dashboard.html"; return; // Protocol & Admin go here
+    }
+    
+    // B. Check Gate/Scanner Staff
+    var g = await HDYC.sb.from("gate_staff").select("user_id").eq("user_id", uid).limit(1);
+    if (g.data && g.data.length > 0) { location.href = "/scan.html"; return; }
+    
+    // C. Check Parish Accounts
+    var p = await HDYC.sb.from("parish_accounts").select("parish_id").eq("user_id", uid).limit(1);
+    if (p.data && p.data.length > 0) { location.href = "/parish-dashboard.html"; return; }
+    
+    // D. Check Participant Email (For those who registered with email)
+    var part = await HDYC.sb.from("participants").select("reg_number").eq("email", user.email).limit(1);
+    if (part.data && part.data.length > 0) {
+      try { sessionStorage.setItem("hdyc_phone", "email-login"); } catch(x){}
+      location.href = "/pass.html?ref=" + encodeURIComponent(part.data[0].reg_number);
+      return;
+    }
+    
+    // E. If not found anywhere
+    await HDYC.sb.auth.signOut();
+    switchTab("s");
+    msg("This account is not linked to a portal yet. Please contact the Secretariat.");
+  }
+
+  // Auto-login if session exists
+  HDYC.sb.auth.getSession().then(function(s){
+    if (s.data.session) routeUser(s.data.session.user);
+  });
+
+});
+</script>
+</body>
+</html>

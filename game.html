@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bible Marathon · HDYC 2027</title>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<style>
+.hud { display: flex; justify-content: space-between; align-items: center; background: var(--navy); color: #fff; padding: 12px 16px; border-radius: 12px; margin-bottom: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+.hud div { font-weight: 700; text-align: center; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px;}
+.hud .xp { color: var(--gold-2); font-size: 1.4rem; display: block; margin-top: 2px; letter-spacing:0;}
+.timer-bar { height: 8px; background: #eee; border-radius: 99px; margin-bottom: 20px; overflow: hidden; }
+.timer-fill { height: 100%; background: var(--ok); width: 100%; transition: width 1s linear; }
+.options { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+.option { padding: 16px; border: 2px solid var(--line); border-radius: 10px; background: #fff; font-size: 1rem; cursor: pointer; text-align: left; font-weight: 700; color: var(--navy); transition: 0.2s; }
+.option:hover { border-color: var(--gold); background: #fff7de; transform: scale(1.01); }
+.option.correct { background: #dff5e8; border-color: var(--ok); color: var(--ok); transform: scale(1); }
+.option.wrong { background: #fde3e0; border-color: var(--bad); color: var(--bad); transform: scale(1); }
+.option:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+</style>
+</head>
+<body data-page="game">
+<header id="site-header"></header>
+<main class="section"><div class="container" style="max-width: 600px">
+  
+  <div id="loading" class="center" style="margin-top:50px;"><h3>Syncing your tournament progress...</h3></div>
+
+  <div id="game" class="hidden">
+    <div class="hud">
+      <div>Today's Q<br><span class="xp" id="hud-q-count">1/15</span></div>
+      <div>Total Score<br><span class="xp" id="hud-score">0</span></div>
+    </div>
+
+    <div class="timer-bar"><div class="timer-fill" id="timer-bar"></div></div>
+
+    <div class="card">
+      <div class="question" id="q-text" style="font-size:1.3rem; font-weight:800; color:var(--navy); text-align:center; margin-bottom:20px;"></div>
+      <div class="options" id="options-box"></div>
+      
+      <div id="feedback" class="center" style="margin-top:15px; font-weight:bold; font-size:1.1rem;"></div>
+      <div id="teach-box" class="small" style="margin-top:10px; font-style:italic; color:#555; text-align:center;"></div>
+      
+      <button class="btn btn-gold btn-block hidden" id="next-btn" style="margin-top:15px;">Next Question →</button>
+    </div>
+  </div>
+
+  <div id="limit-screen" class="card hidden center" style="margin-top: 20px; border-top: 4px solid var(--gold);">
+    <div style="font-size:4rem; margin-bottom:10px;">🏆</div>
+    <h2>Daily Limit Reached!</h2>
+    <p class="muted">You have successfully answered your 15 questions for today.</p>
+    <p>Come back tomorrow to continue climbing the leaderboard!</p>
+    <div id="reward-msg" class="alert ok hidden" style="margin-top:15px; text-align:left;"></div>
+    <a href="/pass.html" class="btn btn-navy btn-block" style="margin-top:20px;">Back to Portal</a>
+  </div>
+
+</div></main>
+<footer id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/site.js"></script>
+<script>
+(async function(){
+  var $ = function(i){return document.getElementById(i);};
+  
+  var audioCtx = null;
+  function playSound(type) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var osc = audioCtx.createOscillator(); var gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      if (type === 'correct') {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1046.50, audioCtx.currentTime + 0.1);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+      } else if (type === 'wrong') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.3);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+      }
+    } catch(e){}
+  }
+
+  var urlRef = new URLSearchParams(location.search).get("ref");
+  var phone = sessionStorage.getItem("hdyc_phone");
+  if(!phone) { alert("Please sign in to your Portal first."); location.href = "/pass.html"; return; }
+
+  var r = await HDYC.sb.rpc('get_participant_id', { p_reg: urlRef || null, p_phone: phone });
+  if (!r.data) { alert("We could not find your registration."); location.href = "/pass.html"; return; }
+  var pid = r.data;
+
+  var session = null, score = 0, current = null, timerInterval = null, answered = false;
+
+  var st = await HDYC.sb.rpc("game_state", { p_pid: pid });
+  if (st.error || !st.data || st.data.error) { alert("Could not load the game. Please try again."); location.href = "/pass.html"; return; }
+  session = st.data; score = session.score || 0;
+
+  async function showLimit() {
+    $("loading").classList.add("hidden");
+    $("game").classList.add("hidden");
+    $("limit-screen").classList.remove("hidden");
+    var rewardRes = await HDYC.sb.rpc("claim_perfect_score", { p_pid: pid });
+    if (rewardRes.data && rewardRes.data.success) {
+      $("reward-msg").innerHTML = "🎉 <b>PERFECT SCORE!</b> You won today's Airtime Draw.<br><br>Reward Code: <b style='font-size:1.2rem;color:var(--navy);'>" + HDYC.esc(rewardRes.data.code) + "</b><br>Show this code at the Treasury Desk to claim.";
+      $("reward-msg").classList.remove("hidden");
+    }
+  }
+
+  if (session.finished) { await showLimit(); return; }
+
+  $("loading").classList.add("hidden");
+  $("game").classList.remove("hidden");
+  $("hud-score").textContent = score;
+
+  async function loadQuestion() {
+    answered = false;
+    $("feedback").textContent = "";
+    $("teach-box").textContent = "";
+    $("next-btn").classList.add("hidden");
+    $("options-box").innerHTML = "";
+    $("q-text").textContent = "Loading question…";
+
+    var qr = await HDYC.sb.rpc("game_question", { p_pid: pid });
+    var q = qr.data;
+    if (qr.error || !q || q.error) { $("q-text").textContent = "Could not load a question. Check your connection and try again."; $("next-btn").textContent = "Retry"; $("next-btn").classList.remove("hidden"); return; }
+    if (q.done) { await showLimit(); return; }
+
+    current = q;
+    $("hud-q-count").textContent = q.number + "/15";
+    $("q-text").textContent = q.question;
+    var options = typeof q.options === "string" ? JSON.parse(q.options) : q.options;
+    var objs = options.map(function (text, i) { return { text: text, idx: i }; });
+    objs.sort(function () { return 0.5 - Math.random(); });
+    $("options-box").innerHTML = objs.map(function (o) {
+      return '<button class="option" data-idx="' + o.idx + '">' + HDYC.esc(o.text) + "</button>";
+    }).join("");
+    startTimer(q.seconds_left || 15);
+  }
+
+  function startTimer(secs) {
+    clearInterval(timerInterval);
+    var timeLeft = secs;
+    $("timer-bar").style.width = (timeLeft / 15 * 100) + "%";
+    $("timer-bar").style.background = "var(--ok)";
+    timerInterval = setInterval(function () {
+      timeLeft--;
+      $("timer-bar").style.width = Math.max(timeLeft, 0) / 15 * 100 + "%";
+      if (timeLeft <= 5) $("timer-bar").style.background = "var(--warn)";
+      if (timeLeft <= 3) $("timer-bar").style.background = "var(--bad)";
+      if (timeLeft <= 0) { clearInterval(timerInterval); submit(-1, null); }
+    }, 1000);
+  }
+
+  async function submit(choice, btn) {
+    if (answered) return; answered = true;
+    clearInterval(timerInterval);
+    var buttons = $("options-box").querySelectorAll("button");
+    buttons.forEach(function (b) { b.disabled = true; });
+
+    var r = await HDYC.sb.rpc("game_answer", { p_pid: pid, p_choice: choice });
+    var d = r.data;
+    if (r.error || !d || d.error) {
+      $("feedback").innerHTML = '<span style="color:var(--bad)">Could not record your answer. Check your connection.</span>';
+      $("next-btn").textContent = "Continue"; $("next-btn").classList.remove("hidden"); return;
+    }
+    score = d.score; $("hud-score").textContent = score;
+    buttons.forEach(function (b) { if (+b.dataset.idx === d.correct_index) b.classList.add("correct"); });
+
+    if (d.correct) {
+      $("feedback").innerHTML = '<span style="color:var(--ok)">✅ Correct! +10 Points</span>';
+      if (window.confetti) confetti({ particleCount: 80, spread: 60, origin: { y: 0.7 }, colors: ["#c9a227", "#1f8f4e", "#ffffff"] });
+      playSound("correct");
+    } else {
+      if (btn) btn.classList.add("wrong");
+      $("feedback").innerHTML = d.timed_out ? '<span style="color:var(--bad)">⏰ Time is up!</span>' : '<span style="color:var(--bad)">❌ Wrong!</span>';
+      $("teach-box").textContent = "Fun Fact: " + (d.explanation || "");
+      playSound("wrong");
+    }
+    session.questions_played = d.questions_played; session.correct_today = d.correct_today;
+    $("next-btn").textContent = d.questions_played >= 15 ? "See my result →" : "Next Question →";
+    $("next-btn").classList.remove("hidden");
+  }
+
+  $("options-box").addEventListener("click", function (e) {
+    var b = e.target.closest("button.option"); if (!b || b.disabled) return;
+    submit(+b.dataset.idx, b);
+  });
+  $("next-btn").onclick = function () {
+    if (session.questions_played >= 15) { showLimit(); return; }
+    loadQuestion();
+  };
+  loadQuestion();
+
+})();
+</script>
+</body>
+</html>

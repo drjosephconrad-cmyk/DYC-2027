@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Portal · HDYC 2027</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1f3a">
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+/* --- PORTAL LAYOUT --- */
+.portal-grid { display: grid; gap: 24px; grid-template-columns: 1fr; margin-top: 30px; }
+@media(min-width: 900px) { .portal-grid { grid-template-columns: 1.2fr 1fr; } }
+.col-left { display: flex; flex-direction: column; gap: 20px; }
+.col-right { display: flex; flex-direction: column; gap: 20px; }
+
+/* --- THE DOWNLOADABLE ID CARD --- */
+.card-wrapper { position: relative; width: 100%; max-width: 340px; height: 520px; margin: 0 auto; perspective: 1000px; cursor: pointer; }
+.flipper { transition: 0.6s; transform-style: preserve-3d; position: relative; width: 100%; height: 100%; }
+.card-wrapper.flipped .flipper { transform: rotateY(180deg); }
+.front, .back { backface-visibility: hidden; width: 100%; height: 100%; border-radius: 16px; overflow: hidden; position: absolute; top: 0; left: 0; }
+.front { z-index: 2; transform: rotateY(0deg); }
+.back { transform: rotateY(180deg); overflow-y: auto; }
+
+/* ID Badge Design */
+.id-badge { background: linear-gradient(135deg, #e0f2fe 0%, #fce7f3 50%, #f3e8ff 100%); border: 4px solid #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.1); padding: 20px 16px; text-align: center; display: flex; flex-direction: column; justify-content: space-between; height: 100%; box-sizing: border-box; }
+.id-header { border-bottom: 2px solid #0b1f3a; padding-bottom: 10px; margin-bottom: 10px; }
+.id-header h2 { color: #0b1f3a; margin: 0; font-size: 1rem; text-transform: uppercase; }
+.id-header p { color: #c0392b; margin: 4px 0 0 0; font-size: 0.7rem; font-weight: bold; letter-spacing: 1px; }
+.id-theme { font-style: italic; font-size: 0.75rem; color: #333; margin-bottom: 10px; }
+.id-photo { width: 70px; height: 70px; background: #ccc; border-radius: 50%; margin: 0 auto 10px; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.8rem; }
+.id-name { font-size: 1.4rem; font-weight: 900; color: #0b1f3a; text-transform: uppercase; line-height: 1.1; margin-bottom: 6px; }
+.id-role { font-size: 0.8rem; font-weight: bold; color: #fff; padding: 4px 12px; border-radius: 20px; display: inline-block; margin-bottom: 8px; }
+.id-parish { font-size: 0.95rem; font-weight: bold; color: #333; margin-bottom: 10px; }
+.role-participant { background: #2563eb; } .role-leader { background: #ca8a04; } .role-organizer { background: #dc2626; } .role-clergy { background: #7c3aed; }
+
+/* Programme Back */
+.prog-back { background: #fff; border: 4px solid #0b1f3a; padding: 15px; height: 100%; border-radius: 16px; box-sizing: border-box; }
+.prog-item { border-bottom: 1px dashed #ccc; padding: 6px 0; font-size: 0.75rem; }
+.prog-item b { color: #0b1f3a; display: block; }
+
+/* --- NYC KEYA STYLE WIDGETS --- */
+.widget { background: #fff; border-radius: 12px; padding: 20px; border: 1px solid #eee; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+.widget h3 { margin: 0 0 15px; font-size: 1.1rem; color: var(--navy); display: flex; align-items: center; gap: 10px; }
+.widget .icon { background: #f0f9ff; color: #0369a1; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+.widget p { margin: 0; font-size: 0.95rem; }
+.notif-item { border-bottom: 1px solid #eee; padding: 12px 0; }
+.notif-item:last-child { border-bottom: none; }
+.notif-date { font-size: 0.75rem; color: #888; display: block; margin-bottom: 4px; }
+.notif-title { font-weight: bold; color: var(--navy); margin-bottom: 2px; font-size: 0.95rem; }
+</style>
+</head>
+<body data-page="pass">
+
+<!-- site.js automatically injects the Header here -->
+<header id="site-header"></header>
+
+<main class="section"><div class="container" style="max-width:1000px">
+  
+  <div id="msg"></div>
+  
+  <form class="card hidden" id="f-l" autocomplete="off" style="max-width: 500px; margin: 40px auto;">
+    <h2 class="center">Open My Portal</h2>
+    <p class="small muted center">Use the registration number you received and the phone number you registered with.</p>
+    <div class="field"><label>Registration number</label><input id="l-ref" placeholder="HDYC27-I-0001" autocapitalize="characters"></div>
+    <div class="field"><label>Phone number</label><input id="l-phone" type="tel" inputmode="tel" placeholder="07XXXXXXXX"></div>
+    <button class="btn btn-gold btn-block" type="submit">Sign In</button>
+  </form>
+
+  <div id="portal" class="hidden">
+    <!-- We will dynamically inject the portal layout here -->
+  </div>
+
+</div></main>
+
+<!-- site.js automatically injects the Footer here -->
+<footer id="site-footer"></footer>
+
+<!-- HIDDEN CONTAINER FOR PERFECT DOWNLOADS -->
+<div id="hidden-download-container" style="position: absolute; left: -9999px; top: 0;"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="/assets/site.js"></script>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (i) { return document.getElementById(i); };
+  var E = HDYC.esc, sb = HDYC.sb;
+  var ref = (new URLSearchParams(location.search).get("ref") || "").trim().toUpperCase();
+  var phone = ""; try { phone = sessionStorage.getItem("hdyc_phone") || ""; } catch (x) {}
+  var PROG_DATA = [], PID = null;
+
+  function msg(t, type) { $("msg").innerHTML = t ? '<div class="alert ' + (type || "err") + '">' + E(t) + "</div>" : ""; }
+  function n(v) { return Number(v || 0).toLocaleString("en-UG"); }
+  
+  function showLookup() { 
+    $("f-l").classList.remove("hidden"); 
+    if (ref) $("l-ref").value = ref; 
+    if (phone) $("l-phone").value = phone; 
+  }
+  
+  $("f-l").addEventListener("submit", function (e) { 
+    e.preventDefault(); 
+    var r = $("l-ref").value.trim().toUpperCase(), p = $("l-phone").value.trim(); 
+    if (!r || p.replace(/[^0-9]/g, "").length < 9) return msg("Please enter your registration number and phone number."); 
+    try { sessionStorage.setItem("hdyc_phone", p); } catch (x) {} 
+    location.href = "/pass.html?ref=" + encodeURIComponent(r); 
+  });
+
+  function qrText(d) { return d.qr_token ? "HDYC27:" + d.qr_token : d.reg_number; }
+  
+  function getQRImage(text, size, margin) { 
+    var q = qrcode(0, "M"); q.addData(text); q.make(); 
+    var cnt = q.getModuleCount(), cell = Math.max(2, Math.floor(size / (cnt + margin * 2))), tot = cell * (cnt + margin * 2); 
+    var c = document.createElement("canvas"); c.width = tot; c.height = tot; 
+    var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, tot, tot); g.fillStyle = "#000"; 
+    for (var r = 0; r < cnt; r++) for (var k = 0; k < cnt; k++) if (q.isDark(r, k)) g.fillRect((k + margin) * cell, (r + margin) * cell, cell, cell); 
+    return c.toDataURL("image/png");
+  }
+
+  async function load() {
+    var r = await sb.rpc("get_portal", { p_reg: ref, p_phone: phone });
+    if (r.error) { msg(r.error.message); showLookup(); return; }
+    if (!r.data) { msg("We could not find that registration. Check details."); showLookup(); return; }
+    
+    var idQuery = await sb.rpc('get_participant_id', { p_reg: ref, p_phone: phone });
+    PID = idQuery.data;
+
+    var p = await sb.from("programme_items").select("*").order("day_no").order("sort");
+    PROG_DATA = p.data || [];
+    render(r.data);
+  }
+
+
+  // ---- Programme helpers for widgets (Kampala time, UTC+3) ----
+  var EVENT_DAYS = [[2027,1,5],[2027,1,6],[2027,1,7],[2027,1,8],[2027,1,9]];
+  function pMin(str){
+    var m = /(\d{1,2})[:.](\d{2})\s*(am|pm)?/i.exec(str || "");
+    if (!m) { m = /(\d{1,2})\s*(am|pm)/i.exec(str || ""); if (!m) return null; m = [m[0], m[1], "00", m[2]]; }
+    var h = +m[1], mi = +m[2], ap = (m[3] || "").toLowerCase();
+    if (ap === "pm" && h < 12) h += 12; if (ap === "am" && h === 12) h = 0;
+    return h * 60 + mi;
+  }
+  function isMeal(x){ return /breakfast|lunch|supper|dinner|tea break|meal/i.test((x.title || "") + " " + (x.details || "")); }
+  function eventState(){
+    var k = new Date(Date.now() + 3 * 36e5), y = k.getUTCFullYear(), mo = k.getUTCMonth() + 1, dd = k.getUTCDate();
+    for (var i = 0; i < EVENT_DAYS.length; i++) if (EVENT_DAYS[i][0] === y && EVENT_DAYS[i][1] === mo && EVENT_DAYS[i][2] === dd) return { phase: "live", day: i + 1, min: k.getUTCHours() * 60 + k.getUTCMinutes() };
+    var first = Date.UTC(2027, 0, 5) - 3 * 36e5;
+    return { phase: Date.now() < first ? "before" : "after", day: 1, min: 0 };
+  }
+  function widgetNext(){
+    var st = eventState(), day = st.day;
+    var list = PROG_DATA.filter(function(x){ return x.day_no === day && pMin(x.start_time) !== null; });
+    if (st.phase === "after") return '<p class="small muted">The conference has ended. Thank you for being part of DYC 2027. 🙏</p>';
+    var nx = st.phase === "live" ? list.filter(function(x){ return pMin(x.start_time) >= st.min; })[0] : list[0];
+    if (!nx) return '<p class="small muted">No more items today. See the <a href="/programme.html">full programme</a>.</p>';
+    return '<p><b>' + E(nx.title) + '</b></p><p class="small muted">' + E(DAY_LABEL[nx.day_no - 1]) + ' · ' + E(nx.start_time) + (nx.responsible ? ' · ' + E(nx.responsible) : '') + '</p>'
+      + '<p style="margin-top:8px"><a href="/programme.html">Full programme</a></p>';
+  }
+  var DAY_LABEL = ["Tue 5 Jan","Wed 6 Jan","Thu 7 Jan","Fri 8 Jan","Sat 9 Jan"];
+  function widgetMeals(){
+    var st = eventState(), day = st.day;
+    var meals = PROG_DATA.filter(function(x){ return x.day_no === day && isMeal(x); });
+    if (!meals.length) return '<p class="small muted">Meal times will show here once the programme is final.</p>';
+    return '<p class="small muted" style="margin-bottom:6px">' + (st.phase === "live" ? "Today" : DAY_LABEL[day - 1]) + '</p>'
+      + meals.map(function(x){ return '<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #eee;font-size:.92rem"><span>' + E(x.title) + '</span><b style="white-space:nowrap">' + E(x.start_time || "") + '</b></div>'; }).join("")
+      + '<p class="small muted" style="margin-top:8px">Scan your pass at the gate first, then you are served.</p>';
+  }
+
+  function render(d) {
+    $("f-l").classList.add("hidden");
+    $("portal").classList.remove("hidden");
+
+    var role = d.role || "Participant";
+    var roleClass = "role-participant";
+    if (role.includes("Leader") || role.includes("Coordinator")) roleClass = "role-leader";
+    else if (role.includes("Organizing") || role.includes("Team")) roleClass = "role-organizer";
+    else if (role.includes("Clergy") || role.includes("Priest") || role.includes("Bishop")) roleClass = "role-clergy";
+
+    var qrImgUrl = getQRImage(qrText(d), 400, 2);
+    
+    // Build Programme HTML for the back of the card
+    var progHtml = PROG_DATA.map(function(p){
+      return '<div class="prog-item"><b>Day ' + p.day_no + ' · ' + E(p.start_time || p.time || '') + '</b>' + E(p.title) + '</div>';
+    }).join("");
+
+    // Build the Layout (ID Card + NYC Widgets)
+    $("portal").innerHTML = `
+      <div class="portal-grid">
+        <!-- LEFT: ID CARD -->
+        <div class="col-left">
+          <div class="card-wrapper" id="id-card-wrapper" onclick="this.classList.toggle('flipped')">
+            <div class="flipper">
+              <div class="front">
+                <div class="id-badge">
+                  <div>
+                    <div class="id-header"><h2>Hoima Diocese</h2><p>DYC 2027 Pass</p></div>
+                    <div class="id-theme">"Take Courage, I Have Overcome the World"</div>
+                    <div class="id-photo">👤</div>
+                    <div class="id-name">${E(d.full_name)}</div>
+                    <div class="id-role ${roleClass}">${E(role).toUpperCase()}</div>
+                    <div class="id-parish">${E(d.parish || "No Parish")}</div>
+                  </div>
+                  <div>
+                    <div class="id-qr" style="background:#fff; padding:6px; border-radius:8px; display:inline-block; margin-bottom:10px;">
+                      <img src="${qrImgUrl}" style="width:120px; height:120px; display:block;">
+                    </div>
+                    <div style="font-weight:900; font-size:1rem; color:#0b1f3a;">${E(d.reg_number)}</div>
+                  </div>
+                </div>
+              </div>
+              <div class="back">
+                <div class="prog-back">
+                  <h3 style="text-align:center; color:#0b1f3a; margin:0 0 10px; font-size:1rem;">PROGRAMME</h3>
+                  ${progHtml || '<p class="small muted text-center">Programme loading...</p>'}
+                  <p class="small muted text-center" style="margin-top:10px;">5th - 9th Jan 2027<br>Mpasaana Parish</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="small muted text-center" style="margin-top:10px;">👆 Tap the card to flip and see your programme</p>
+          
+          <div class="btn-row" style="margin-top:15px; flex-direction:column;">
+             <button class="btn btn-navy btn-block" onclick="downloadCard()">⬇️ Download Pass</button>
+             <a href="/game.html" class="btn btn-gold btn-block">🎮 Play Bible Game</a>
+          </div>
+        </div>
+
+        <!-- RIGHT: NYC KEYA WIDGETS -->
+        <div class="col-right">
+          
+          <div class="widget" style="border-left: 4px solid var(--gold);">
+            <h3><span class="icon">💳</span> Payment Status</h3>
+            <p id="pay-status-text"></p>
+            <div id="momo-box" style="margin-top:12px;display:none">
+              <label class="small" style="font-weight:600">MTN number to charge</label>
+              <input id="momo-phone" type="tel" inputmode="tel" placeholder="07XXXXXXXX" style="margin:6px 0 8px">
+              <button class="btn btn-gold btn-block" id="momo-go" type="button">📲 Pay with MTN MoMo</button>
+              <p class="small muted" id="momo-msg" style="margin:8px 0 0">You will get a prompt on your phone. Enter your MoMo PIN to approve.</p>
+            </div>
+            <div id="pay-action" style="margin-top: 12px; display: none;">
+              <a href="/donate.html" class="btn btn-gold btn-block" style="padding: 10px;">Pay Registration Fee (Mobile Money)</a>
+            </div>
+          </div>
+          
+          <div class="widget">
+            <h3><span class="icon">🏠</span> Accommodation</h3>
+            <p id="lodging-text"></p>
+          </div>
+
+          <div class="widget">
+            <h3><span class="icon">⏭️</span> Next on the programme</h3>
+            <div id="w-next"></div>
+          </div>
+
+          <div class="widget">
+            <h3><span class="icon">🍽️</span> Meal times</h3>
+            <div id="w-meals"></div>
+          </div>
+
+          <div class="widget">
+            <h3><span class="icon">👥</span> My group</h3>
+            <div id="w-group"></div>
+          </div>
+
+          <div class="widget">
+            <h3><span class="icon">🔔</span> Announcements</h3>
+            <div id="notif-feed">
+              <p class="small muted">Loading updates...</p>
+            </div>
+          </div>
+
+          <div class="widget" style="text-align:center; background:#f8f9fa;">
+            <p class="small muted" style="margin-bottom:10px;">Are you a Parish Leader?</p>
+            <a href="/contribute.html" class="btn btn-ghost dark btn-block">View Parish Contributions</a>
+          </div>
+
+        </div>
+      </div>
+    `;
+
+    // Populate Widget Data
+    if (d.payment_status === "Paid" || d.balance <= 0) {
+        $("pay-status-text").innerHTML = "✅ <b>Fully Paid</b>. Your QR pass is active. See you at Mpasaana!";
+    } else {
+        $("pay-status-text").innerHTML = "⚠️ <b>Payment Pending</b>. Outstanding balance: <b>UGX " + n(d.balance) + "</b>";
+        $("pay-action").style.display = "block";
+        $("momo-box").style.display = "block";
+        $("momo-phone").value = phone || "";
+        $("momo-go").onclick = function () { momoPay(); };
+        var pend = ""; try { pend = localStorage.getItem("hdyc_momo_ref") || ""; } catch (x) {}
+        if (pend) { $("momo-msg").textContent = "Checking your earlier MoMo payment…"; pollMomo(pend, 26); }
+    }
+
+    $("lodging-text").innerHTML = d.hostel ? "You are assigned to: <b>" + E(d.hostel) + "</b>" : "No lodging assigned yet. The secretariat will update this soon.";
+
+    $("w-next").innerHTML = widgetNext();
+    $("w-meals").innerHTML = widgetMeals();
+    var gName = d.group_name || d.group || "";
+    $("w-group").innerHTML = (gName ? '<p><b>' + E(gName) + '</b></p>' : '<p><b>Individual registration</b></p>')
+      + '<p class="small muted">' + E(d.parish || "") + (d.reg_number ? ' · ' + E(d.reg_number) : '') + '</p>'
+      + '<p class="small" style="margin-top:8px"><a href="/my-group.html?ref=' + encodeURIComponent(d.reg_number || "") + '"><b>See my group members</b></a> · Leader? <a href="/group-portal.html">Group portal</a> · <a href="/guide.html">Guide</a></p>';
+
+    // Fetch Notifications from Supabase
+    sb.from("announcements").select("*").order("created_at", { ascending: false }).limit(3).then(function(res){
+        if(res.data && res.data.length > 0) {
+            $("notif-feed").innerHTML = res.data.map(function(a){
+                return '<div class="notif-item">'
+                    + '<span class="notif-date">' + new Date(a.created_at).toLocaleDateString() + '</span>'
+                    + '<div class="notif-title">' + E(a.title) + '</div>'
+                    + '<p class="small muted">' + E(a.body) + '</p>'
+                    + '</div>';
+            }).join("");
+        } else {
+            $("notif-feed").innerHTML = '<p class="small muted">No new updates.</p>';
+        }
+    });
+  }
+
+  // ---- MTN MoMo online payment ----
+  var MOMO_ERR = {
+    nothing_due: "Nothing is due. Your balance is already clear.",
+    too_many: "Too many attempts. Please wait 10 minutes and try again.",
+    bad_payer: "Enter a valid MTN number, for example 0774 000 000.",
+    not_found: "We could not match your registration. Sign in again.",
+    provider: "MTN could not start the payment. Check the number and try again.",
+    network: "No connection. Check your internet and try again."
+  };
+  async function momoPay() {
+    var m = $("momo-msg"), b = $("momo-go"), payer = $("momo-phone").value.trim();
+    if (payer.replace(/[^0-9]/g, "").length < 9) { m.textContent = MOMO_ERR.bad_payer; return; }
+    b.disabled = true; m.textContent = "Sending the request to MTN…";
+    var j = await HDYC.fn("momo-pay", { action: "start", reg: ref, phone: phone, payer: payer });
+    if (!j.ok) { b.disabled = false; m.textContent = MOMO_ERR[j.error] || "Something went wrong. Please try again, or pay manually."; return; }
+    try { localStorage.setItem("hdyc_momo_ref", j.ref); } catch (x) {}
+    m.textContent = "Approve the MTN prompt on your phone with your PIN…";
+    pollMomo(j.ref, 0);
+  }
+  function pollMomo(refId, n) {
+    setTimeout(async function () {
+      var m = $("momo-msg"), b = $("momo-go");
+      if (!m) return;
+      var j = await HDYC.fn("momo-pay", { action: "status", ref: refId, reg: ref, phone: phone });
+      if (j.ok && j.status === "SUCCESSFUL") {
+        try { localStorage.removeItem("hdyc_momo_ref"); } catch (x) {}
+        HDYC.toast("Payment received. Thank you! 🎉", "ok");
+        HDYC.sms("paid", ref, phone);
+        load(); return;
+      }
+      if (j.ok && j.status === "FAILED") {
+        try { localStorage.removeItem("hdyc_momo_ref"); } catch (x) {}
+        b.disabled = false; m.textContent = "The payment was declined or cancelled. You can try again."; return;
+      }
+      if (!j.ok && j.error === "record_failed") { m.textContent = "Payment received but not yet recorded. Contact the treasurer with your registration number."; b.disabled = false; return; }
+      if (n >= 30) { b.disabled = false; m.textContent = "Still waiting. If you approved, refresh this page in a minute."; return; }
+      pollMomo(refId, n + 1);
+    }, 4000);
+  }
+
+  // Download functionality
+  window.downloadCard = function() {
+    var wrapper = document.getElementById("id-card-wrapper");
+    var wasFlipped = wrapper.classList.contains("flipped");
+    if (wasFlipped) wrapper.classList.remove("flipped"); // Ensure we capture the front
+    
+    setTimeout(function(){
+      html2canvas(wrapper.querySelector('.front'), { scale: 2, useCORS: true }).then(canvas => {
+        var link = document.createElement('a');
+        link.download = 'HDYC2027_Pass_' + ref + '.png';
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+        if (wasFlipped) wrapper.classList.add("flipped"); // Restore flip
+      });
+    }, 100);
+  };
+
+  if (ref && phone) {
+    load();
+  } else {
+    showLookup();
+  }
+})();
+</script>
+</body>
+</html>

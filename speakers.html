@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speakers &amp; Celebrants · HDYC 2027</title>
+<meta name="theme-color" content="#0b1f3a">
+<style>
+.sp{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;text-align:center}
+.av{width:74px;height:74px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.4rem;color:#fff;background:var(--navy);object-fit:cover;border:3px solid var(--gold)}
+.sp h3{margin:0 0 2px;font-size:1.02rem}.sp .role{color:var(--muted);font-size:.88rem;margin-bottom:8px}
+.sp .tag{display:inline-block;background:#fff7de;border:1px solid var(--gold);color:var(--navy);border-radius:999px;font-size:.76rem;font-weight:700;padding:4px 10px;margin:2px}
+.sp .bio{font-size:.86rem;color:var(--ink);margin:8px 0 0;text-align:left}
+</style>
+</head>
+<body data-page="speakers">
+<header id="site-header"></header>
+<main class="section"><div class="container">
+  <p class="center small" style="color:var(--gold);font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin:0">Speakers &amp; celebrants</p>
+  <h1 class="center">Voices that will inspire you</h1>
+  <p class="center muted" style="max-width:560px;margin:0 auto 26px">Meet the priests, bishops and facilitators leading the Masses, talks and workshops at DYC 2027.</p>
+  <div id="list" class="grid c3"><p class="center muted" style="grid-column:1/-1">Loading…</p></div>
+  <p class="center small muted" style="margin-top:22px">More names are added as they are confirmed. See the <a href="/programme.html">programme</a> for times.</p>
+</div></main>
+<footer id="site-footer"></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/site.js"></script>
+<script>
+(async function(){
+"use strict";
+var E = HDYC.esc, box = document.getElementById("list");
+var DAYS = {1:"Tue 5 Jan",2:"Wed 6 Jan",3:"Thu 7 Jan",4:"Fri 8 Jan",5:"Sat 9 Jan"};
+var COLORS = ["#0b1f3a","#7a5c00","#7c3aed","#1f8f4e","#c0392b","#2563eb"];
+function initials(n){ var w = String(n||"").replace(/^(Most Rev\.|Rt\. Rev\.|Rev\. Fr\.|Rev\. Sr\.|Rev\.|Fr\.|Sr\.|Dr\.|Mr\.|Ms\.|Mrs\.|His Grace|His Lordship)\s*/i,"").trim().split(/\s+/); return ((w[0]||"?")[0] + (w.length>1 ? w[w.length-1][0] : "")).toUpperCase(); }
+function msg(t){ box.innerHTML = '<p class="center muted" style="grid-column:1/-1">'+t+'</p>'; }
+if (!HDYC.sb) return msg("Not connected.");
+var r = await HDYC.sb.from("speakers").select("*").eq("published", true).order("sort").order("name");
+if (r.error) return msg("The speakers list is not available yet. Please check back soon.");
+if (!r.data || !r.data.length) return msg("Speakers will be announced soon.");
+box.innerHTML = r.data.map(function(s, i){
+  var av = s.photo_url ? '<img class="av" src="'+E(s.photo_url)+'" alt="'+E(s.name)+'" loading="lazy" onerror="this.outerHTML=\'<div class=&quot;av&quot;>'+E(initials(s.name))+'</div>\'">'
+    : '<div class="av" style="background:'+COLORS[i%COLORS.length]+'">'+E(initials(s.name))+'</div>';
+  var tags = (s.session ? '<span class="tag">'+E(s.session)+'</span>' : '') + (s.day_no && DAYS[s.day_no] ? '<span class="tag">'+DAYS[s.day_no]+'</span>' : '');
+  return '<div class="sp">'+av+'<h3>'+E(s.name)+'</h3><div class="role">'+E(s.role||"")+'</div>'+tags+(s.bio?'<p class="bio">'+E(s.bio)+'</p>':'')+'</div>';
+}).join("");
+})();
+</script>
+</body>
+</html>

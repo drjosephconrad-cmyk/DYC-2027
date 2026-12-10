@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scanner · HDYC 2027</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1f3a">
+<style>
+.hidden{display:none!important}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sbtn{padding:6px 12px;border:0;border-radius:8px;font-weight:700;font-size:.82rem;cursor:pointer;background:var(--navy);color:#fff;text-decoration:none;display:inline-block}
+#reader{width:100%;max-width:400px;margin:0 auto;border-radius:14px;overflow:hidden;border:3px solid var(--gold);background:#000}
+#reader video{object-fit:cover}
+.res{border-radius:14px;padding:20px;color:#fff;text-align:center;margin-top:14px;animation:pop .3s ease-out}
+@keyframes pop{0%{transform:scale(.9);opacity:0}100%{transform:scale(1);opacity:1}}
+.res.ok{background:#1f8f4e}.res.warn{background:#c77700}.res.bad{background:#c0392b}.res.off{background:#475569}
+.res h2{color:#fff;margin:0 0 4px;font-size:1.5rem}
+.res .nm{font-size:1.4rem;font-weight:800;margin:6px 0}
+.res .role{font-size:.9rem;font-weight:bold;background:rgba(255,255,255,.2);padding:2px 8px;border-radius:10px;display:inline-block;margin-bottom:6px}
+.res small{display:block;opacity:.95;margin:2px 0;font-size:.9rem}
+.res .ov{margin-top:12px;background:#fff;color:#0b1f3a;border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+.cam-btn{font-size:1.1rem;padding:14px 20px;margin-bottom:16px}
+.g3{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:.82rem}
+.stat span{background:#eef2f9;border-radius:999px;padding:5px 11px;font-weight:600;color:var(--navy)}
+.stat span.q{background:#fff3cd;color:#7a5c00}
+.rec{margin:10px 0 0;font-size:.85rem;color:var(--muted);text-align:center}
+</style>
+</head>
+<body data-page="scan">
+<header id="site-header"></header>
+<main class="section"><div class="container" style="max-width:640px">
+
+  <div class="top" style="margin-bottom:14px">
+    <div>
+      <h1 style="margin:0">Scanner</h1>
+      <div class="small muted" id="who">Loading…</div>
+    </div>
+    <div>
+      <a class="sbtn" href="/badges.html" style="margin-right:4px">Badges</a>
+      <button class="sbtn" id="out" type="button">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="card noprint" style="margin-bottom:14px">
+    <div class="g3">
+      <div class="field" style="margin:0"><label>Service</label>
+        <select id="svc"><option value="gate">Gate Check-in</option><option value="meal">Meal</option><option value="session">Session</option></select></div>
+      <div class="field" style="margin:0"><label>Desk / Gate name</label><input id="desk" placeholder="Main Gate"></div>
+      <div class="field hidden" id="f-day" style="margin:10px 0 0"><label>Day</label>
+        <select id="day"><option value="auto">Auto (today)</option><option value="1">Day 1 · Tue 5 Jan</option><option value="2">Day 2 · Wed 6 Jan</option><option value="3">Day 3 · Thu 7 Jan</option><option value="4">Day 4 · Fri 8 Jan</option><option value="5">Day 5 · Sat 9 Jan</option></select></div>
+      <div class="field hidden" id="f-meal" style="margin:10px 0 0"><label>Meal</label>
+        <select id="meal"><option value="auto">Auto (by time)</option><option value="breakfast">Breakfast</option><option value="tea">Tea break</option><option value="lunch">Lunch</option><option value="supper">Supper</option></select></div>
+    </div>
+    <p class="rec" id="rec"></p>
+    <div class="stat"><span id="n-ok">✔ 0 this session</span><span class="q hidden" id="n-q">⏳ 0 waiting to sync</span><span id="n-net">Online</span></div>
+  </div>
+
+  <div class="card noprint" style="text-align:center">
+    <button class="btn btn-gold btn-block cam-btn" id="cam-toggle" type="button">📷 Start Camera</button>
+    <div id="reader" class="hidden"></div>
+    <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:16px">
+      <label style="font-weight:600;font-size:.9rem;display:block;margin-bottom:6px">Or type Reg Number</label>
+      <div style="display:flex;gap:8px">
+        <input id="code" placeholder="HDYC27-I-0001" autocapitalize="characters" style="flex:1">
+        <button class="btn btn-navy" id="go" type="button">Scan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result"></div>
+</div></main>
+<footer id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="/assets/site.js"></script>
+<script>
+(async function () {
+"use strict";
+var $ = function (i) { return document.getElementById(i); };
+var E = HDYC.esc;
+if (!HDYC.sb) return alert("Database not connected");
+
+var session = await HDYC.sb.auth.getSession();
+if (!session.data.session) { location.href = "/signin.html#team"; return; }
+var uid = session.data.session.user.id;
+var tm = await HDYC.sb.from("team_members").select("full_name").eq("user_id", uid).limit(1);
+var gs = await HDYC.sb.from("gate_staff").select("full_name,gate").eq("user_id", uid).limit(1);
+if (!(tm.data && tm.data.length) && !(gs.data && gs.data.length)) { location.href = "/signin.html#team"; return; }
+$("who").textContent = (tm.data && tm.data[0] && tm.data[0].full_name) || (gs.data && gs.data[0] && gs.data[0].full_name) || "Staff";
+$("desk").value = localStorage.getItem("hdyc_desk") || (gs.data && gs.data[0] && gs.data[0].gate) || "";
+$("desk").oninput = function () { localStorage.setItem("hdyc_desk", $("desk").value); };
+$("out").onclick = async function () { await HDYC.sb.auth.signOut(); location.href = "/signin.html"; };
+
+// ---------- which period are we recording? ----------
+var EVENT_DAYS = [[2027,1,5],[2027,1,6],[2027,1,7],[2027,1,8],[2027,1,9]];
+function kampalaNow() { return new Date(Date.now() + 3 * 36e5); }
+function autoDay() {
+  var k = kampalaNow(), y = k.getUTCFullYear(), m = k.getUTCMonth() + 1, d = k.getUTCDate();
+  for (var i = 0; i < EVENT_DAYS.length; i++) if (EVENT_DAYS[i][0] === y && EVENT_DAYS[i][1] === m && EVENT_DAYS[i][2] === d) return i + 1;
+  return 1;
+}
+function autoMeal() { var h = kampalaNow().getUTCHours(); return h < 10 ? "breakfast" : h < 15 ? "lunch" : "supper"; }
+function currentPeriod() {
+  var svc = $("svc").value;
+  var day = $("day").value === "auto" ? autoDay() : +$("day").value;
+  if (svc === "gate") return "D" + day + "-gate";
+  if (svc === "meal") return "D" + day + "-" + ($("meal").value === "auto" ? autoMeal() : $("meal").value);
+  return "D" + day + "-session";
+}
+function refreshControls() {
+  var svc = $("svc").value;
+  $("f-day").classList.remove("hidden");
+  $("f-meal").classList.toggle("hidden", svc !== "meal");
+  $("rec").textContent = "Recording as: " + svc + " · " + currentPeriod();
+}
+["svc", "day", "meal"].forEach(function (id) { $(id).onchange = refreshControls; });
+refreshControls();
+setInterval(refreshControls, 60000);
+
+// ---------- offline queue ----------
+var QK = "hdyc_scan_queue_v1", queue = [], okCount = 0;
+try { queue = JSON.parse(localStorage.getItem(QK) || "[]") || []; } catch (e) { queue = []; }
+function saveQ() { try { localStorage.setItem(QK, JSON.stringify(queue)); } catch (e) {} paintStats(); }
+function paintStats() {
+  $("n-ok").textContent = "✔ " + okCount + " this session";
+  $("n-q").classList.toggle("hidden", !queue.length);
+  $("n-q").textContent = "⏳ " + queue.length + " waiting to sync";
+  $("n-net").textContent = navigator.onLine ? "Online" : "Offline";
+}
+function isNetErr(err) { return !navigator.onLine || /fetch|network|load failed|timeout/i.test((err && err.message) || ""); }
+paintStats();
+window.addEventListener("online", function () { paintStats(); syncQueue(); });
+window.addEventListener("offline", paintStats);
+
+function rpcScan(code, service, period, note, payOv, dupOv) {
+  return HDYC.sb.rpc("record_scan", {
+    p_code: code, p_service: service, p_period: period,
+    p_gate: $("desk").value || "Main Gate",
+    p_pay_override: !!payOv, p_dup_override: !!dupOv, p_note: note || null
+  });
+}
+var syncing = false;
+async function syncQueue() {
+  if (syncing || !queue.length || !navigator.onLine) return;
+  syncing = true;
+  var done = 0, flagged = 0;
+  while (queue.length) {
+    var it = queue[0], r = await rpcScan(it.code, it.service, it.period, "Offline scan " + it.at);
+    if (r.error && isNetErr(r.error)) break;       // still no signal: keep the rest
+    if (r.data && r.data.result === "FLAG") flagged++;
+    queue.shift(); done++; saveQ();
+  }
+  syncing = false;
+  if (done) HDYC.toast("Synced " + done + " offline scan" + (done === 1 ? "" : "s") + (flagged ? " · " + flagged + " unpaid, check Audit Trail" : ""), flagged ? "err" : "ok");
+}
+setInterval(syncQueue, 20000);
+syncQueue();
+
+// ---------- showing results ----------
+function show(cls, html) {
+  $("result").innerHTML = '<div class="res ' + cls + '">' + html + "</div>";
+  if (navigator.vibrate) navigator.vibrate(cls === "ok" ? 100 : [100, 50, 100]);
+}
+function who(d) { return "<div class='nm'>" + E(d.full_name || "") + "</div>"; }
+function extra(d) {
+  var bits = [];
+  if (d.role) bits.push("<div class='role'>" + E(d.role) + "</div>");
+  var lodge = d.hostel || d.lodging; if (lodge) bits.push("<small>🏠 " + E(lodge) + "</small>");
+  return bits.join("");
+}
+var last = null; // last request, for supervisor override
+function overrideBtn(label, mode) { return '<button class="ov" data-ov="' + mode + '" type="button">' + label + "</button>"; }
+
+async function processCode(raw, ov) {
+  var code = String(raw || "").trim().toUpperCase().replace("HDYC27:", "");
+  if (!code || processCode.busy) return;
+  var now = Date.now();
+  if (!ov && last && code === last.code && last.period === currentPeriod() && now - last.time < 3000) return;
+  var service = $("svc").value, period = currentPeriod();
+  last = { code: code, service: service, period: period, time: now };
+  processCode.busy = true;
+  try {
+    var r = await rpcScan(code, service, period, ov ? ov.note : null, ov && ov.mode === "pay", ov && ov.mode === "dup");
+    if (r.error) throw r.error;
+    var d = r.data || {};
+    if (d.result === "OK") {
+      okCount++; paintStats();
+      show("ok", "<h2>✔ " + (service === "gate" ? "Checked In" : service === "meal" ? "Meal Served" : "Session Logged") + "</h2>" + extra(d) + who(d)
+        + "<small>" + E(d.reg_number || code) + " · " + E(period) + (ov ? " · supervisor override" : "") + "</small>");
+    } else if (d.result === "ALREADY") {
+      show("warn", "<h2>⚠ Already Scanned</h2>" + who(d) + "<small>Already recorded for " + E(period) + ".</small>" + overrideBtn("Allow again (supervisor)", "dup"));
+    } else if (d.result === "FLAG") {
+      show("bad", "<h2>⚠ Unpaid</h2>" + who(d) + "<small>Balance: " + HDYC.fmtUGX(d.balance) + "</small><small>Send to the Finance desk.</small>" + overrideBtn("Let through (supervisor)", "pay"));
+    } else if (d.result === "UNASSIGNED") {
+      show("bad", "<h2>Card not activated</h2><div class='nm'>" + E(d.card_code || "") + "</div><small>This blank " + E(d.category || "") + " card has not been given to anyone.</small><small>Send the person to the Registration desk.</small>");
+    } else if (d.result === "CARD_VOID") {
+      show("bad", "<h2>⛔ Card cancelled</h2><div class='nm'>" + E(d.card_code || "") + "</div><small>Status: " + E(d.status || "") + ". Keep the card and call the Secretariat.</small>");
+    } else if (d.result === "NOTE_REQUIRED") {
+      show("bad", "<h2>Reason needed</h2><small>Overrides must have a written reason.</small>");
+    } else if (d.result === "UNAUTHORIZED") {
+      show("bad", "<h2>Signed out</h2><small>Sign in again to scan.</small>");
+    } else {
+      show("bad", "<h2>❌ Not Found</h2><small>Invalid registration number or QR code.</small>");
+    }
+  } catch (e) {
+    if (isNetErr(e)) {
+      queue.push({ code: code, service: service, period: period, at: new Date().toISOString() }); saveQ();
+      show("off", "<h2>⏳ Saved Offline</h2><div class='nm'>" + E(code) + "</div><small>No network. It will be checked when you are back online.</small><small>Do not rely on this for unpaid people.</small>");
+    } else {
+      show("bad", "<h2>System Error</h2><small>" + E((e && e.message) || "Unknown error") + "</small>");
+    }
+  }
+  processCode.busy = false;
+  $("code").value = "";
+}
+
+$("result").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-ov]"); if (!b || !last) return;
+  var note = prompt("Reason for override (required):");
+  if (!note || note.trim().length < 3) { HDYC.toast("A reason is required.", "err"); return; }
+  processCode(last.code, { mode: b.dataset.ov, note: "Override: " + note.trim() });
+});
+
+// ---------- camera ----------
+var qr = null, camOn = false;
+$("cam-toggle").onclick = async function () {
+  if (camOn) {
+    try { await qr.stop(); qr.clear(); } catch (e) {}
+    camOn = false; $("reader").classList.add("hidden"); this.textContent = "📷 Start Camera";
+    this.classList.replace("btn-ghost", "btn-gold"); this.classList.remove("dark"); return;
+  }
+  $("reader").classList.remove("hidden"); this.textContent = "⏹ Stop Camera";
+  this.classList.replace("btn-gold", "btn-ghost"); this.classList.add("dark");
+  qr = new Html5Qrcode("reader");
+  try {
+    await qr.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 250, height: 250 } }, function (t) { processCode(t); }, function () {});
+    camOn = true;
+  } catch (err) {
+    $("reader").classList.add("hidden"); this.textContent = "📷 Start Camera";
+    this.classList.replace("btn-ghost", "btn-gold"); this.classList.remove("dark");
+    alert("Could not start the camera. Allow camera permission in your browser settings.");
+  }
+};
+$("go").onclick = function () { processCode($("code").value); };
+$("code").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("go").click(); } });
+})();
+</script>
+</body>
+</html>

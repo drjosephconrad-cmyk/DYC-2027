@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Badges · HDYC 2027</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1f3a">
+<style>
+.hidden{display:none!important}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.sbtn{padding:6px 12px;border:0;border-radius:8px;font-weight:700;font-size:.8rem;cursor:pointer;background:var(--navy);color:#fff}
+.sbtn.g{background:var(--gold);color:var(--navy)}
+.sbtn.dis{background:#ccc;cursor:not-allowed}
+.opts{display:grid;grid-template-columns:1fr;gap:10px;margin:12px 0}
+@media(min-width:600px){.opts{grid-template-columns:1fr 1fr}}
+#sheet{display:flex;flex-wrap:wrap;justify-content:center;margin-top:14px}
+
+/* ---- Badge (shared) ---- */
+.pb{box-sizing:border-box;border:.2mm dashed #888;background:linear-gradient(135deg,#e0f2fe 0%,#fce7f3 50%,#f3e8ff 100%);text-align:center;font-family:Arial,Helvetica,sans-serif;color:#0b1f3a;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
+.pb-role{font-weight:bold;color:#fff;padding:.8mm 4mm;border-radius:10mm;display:inline-block}
+.pb-name{font-weight:900;text-transform:uppercase;line-height:1.1;word-break:break-word}
+.pb-qr{background:#fff;padding:1.5mm;border-radius:2mm;display:inline-block}
+.pb-qr img{display:block;image-rendering:pixelated}
+.role-participant{background:#2563eb}.role-leader{background:#ca8a04}.role-organizer{background:#dc2626}.role-clergy{background:#7c3aed}
+
+/* ---- Layout 1: single 80mm (roll / one per page) ---- */
+.l-1 .pb{width:80mm;padding:5mm;page-break-after:always}
+.l-1 .pb-header{border-bottom:2px solid #0b1f3a;padding-bottom:3mm;margin-bottom:3mm}
+.l-1 .pb-header h3{margin:0;font-size:12pt;text-transform:uppercase}
+.l-1 .pb-header p{margin:1mm 0 0;font-size:7pt;color:#c0392b;font-weight:bold;letter-spacing:1px}
+.l-1 .pb-theme{font-size:7pt;font-style:italic;margin-bottom:3mm}
+.l-1 .pb-name{font-size:16pt;margin-bottom:2mm}
+.l-1 .pb-role{font-size:8pt;margin-bottom:2mm}
+.l-1 .pb-parish{font-size:10pt;font-weight:bold;margin-bottom:3mm}
+.l-1 .pb-qr img{width:50mm;height:50mm}
+.l-1 .pb-footer{font-size:7pt;font-weight:bold;color:#555;margin-top:2mm}
+
+/* ---- Layout 4: 90 x 120 mm lanyard badge, 4 per A4 ---- */
+.l-4 .pb{width:90mm;height:120mm;padding:5mm 4mm}
+.l-4 .pb-header{border-bottom:.5mm solid #0b1f3a;padding-bottom:2mm;margin-bottom:2mm}
+.l-4 .pb-header h3{margin:0;font-size:11pt;text-transform:uppercase}
+.l-4 .pb-header p{margin:.5mm 0 0;font-size:6.5pt;color:#c0392b;font-weight:bold;letter-spacing:.5px}
+.l-4 .pb-theme{font-size:6.5pt;font-style:italic;margin-bottom:2mm}
+.l-4 .pb-name{font-size:15pt;margin-bottom:1.5mm}
+.l-4 .pb-role{font-size:7.5pt;margin-bottom:1.5mm}
+.l-4 .pb-parish{font-size:9pt;font-weight:bold;margin-bottom:2mm}
+.l-4 .pb-qr img{width:42mm;height:42mm}
+.l-4 .pb-footer{font-size:6.5pt;font-weight:bold;color:#555;margin-top:1.5mm}
+
+/* ---- Layout 10: 85 x 54 mm card, 10 per A4 ---- */
+.l-10 .pb{width:85mm;height:54mm;padding:3mm;display:flex;align-items:center;gap:3mm;text-align:left}
+.l-10 .s-l{flex:1;min-width:0}
+.l-10 .s-h{font-size:5.5pt;font-weight:bold;color:#c0392b;letter-spacing:.4px;text-transform:uppercase;margin-bottom:1mm}
+.l-10 .pb-name{font-size:11pt;margin-bottom:1.2mm}
+.l-10 .pb-role{font-size:6pt;margin-bottom:1.2mm;padding:.6mm 2.5mm}
+.l-10 .pb-parish{font-size:7.5pt;font-weight:bold}
+.l-10 .pb-footer{font-size:6pt;font-weight:bold;color:#555;margin-top:1.2mm}
+.l-10 .pb-qr img{width:30mm;height:30mm}
+.l-10 .pb-qr{padding:1mm}
+
+@page{size:A4;margin:8mm}
+@media print{
+  #site-header,#site-footer,.noprint{display:none!important}
+  body{background:#fff}
+  .container{max-width:none!important;padding:0!important}
+  main{padding:0!important}
+  .pb{border:.2mm dashed #888}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+}
+</style>
+</head>
+<body data-page="badges">
+<header id="site-header"></header>
+<main class="section"><div class="container" style="max-width:720px">
+
+<div class="card noprint">
+  <h1 style="margin:0 0 4px;font-size:1.4rem">Print badges</h1>
+  <p class="small muted" style="margin:0 0 10px">Search a name, reg number or parish. Only <b>paid</b> people can be printed.</p>
+  <div class="field"><input id="q" placeholder="Search name, reg number or parish"></div>
+  <div id="resbar" class="hidden" style="margin:-4px 0 8px"><button class="sbtn g" id="addall" type="button">Add all paid results</button></div>
+  <div id="res"></div>
+
+  <div class="opts">
+    <div class="field" style="margin:0"><label>Layout</label>
+      <select id="layout">
+        <option value="4">Lanyard badge 90×120 mm · 4 per A4</option>
+        <option value="10">Card 85×54 mm · 10 per A4</option>
+        <option value="1">Single 80 mm · one per page</option>
+      </select></div>
+    <div class="field" style="margin:0"><label>Reason</label>
+      <select id="reason">
+        <option value="First print">First print</option>
+        <option value="Reprint: lost">Reprint: lost card</option>
+        <option value="Reprint: damaged">Reprint: damaged</option>
+        <option value="Reprint: name correction">Reprint: name correction</option>
+      </select></div>
+  </div>
+
+  <h3 style="margin-top:8px">Print list (<span id="cnt">0</span>) <span class="small muted" id="pages"></span></h3>
+  <div id="list"></div>
+  <div class="btn-row" style="justify-content:flex-start;margin-top:12px">
+    <button class="btn btn-gold" id="print" type="button">🖨️ Print &amp; log</button>
+    <button class="btn btn-ghost dark" id="sample" type="button">Test sheet (no log)</button>
+    <button class="btn btn-ghost dark" id="clear" type="button">Clear list</button>
+  </div>
+  <p class="small muted" style="margin:10px 0 0">Tip: in the print dialog choose A4, scale 100%, margins default, and turn on “Background graphics”. Print one test sheet first.</p>
+</div>
+
+<div id="sheet" class="l-4"></div>
+</div></main>
+<footer id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="/assets/site.js"></script>
+<script>
+(async function () {
+"use strict";
+var $ = function (i) { return document.getElementById(i); };
+var E = HDYC.esc;
+if (!HDYC.sb) return alert("Not connected");
+var s = await HDYC.sb.auth.getSession();
+if (!s.data.session) { location.href = "/signin.html#team"; return; }
+
+var LIST = [], RESULTS = [], SAMPLE = false;
+var PER_PAGE = { "1": 1, "4": 4, "10": 10 };
+
+function qrURL(token) {
+  var q = qrcode(0, "M"); q.addData("HDYC27:" + token); q.make();
+  var n = q.getModuleCount(), cell = 4, tot = cell * n;
+  var c = document.createElement("canvas"); c.width = tot; c.height = tot;
+  var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, tot, tot); g.fillStyle = "#000";
+  for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(k * cell, r * cell, cell, cell);
+  return c.toDataURL();
+}
+function roleClass(role) {
+  if (/leader|coordinator/i.test(role)) return "role-leader";
+  if (/organi[sz]ing|team/i.test(role)) return "role-organizer";
+  if (/clergy|priest|bishop|father|sister|brother/i.test(role)) return "role-clergy";
+  return "role-participant";
+}
+function badge(d, lay) {
+  var role = d.role || "Participant", rc = roleClass(role);
+  var qr = '<div class="pb-qr"><img alt="QR" src="' + qrURL(d.qr_token || "SAMPLE") + '"></div>';
+  if (lay === "10") {
+    return '<div class="pb"><div class="s-l"><div class="s-h">Hoima Diocese · Youth Conference 2027</div><div class="pb-name">' + E(d.full_name) + '</div>'
+      + '<div class="pb-role ' + rc + '">' + E(role).toUpperCase() + '</div><div class="pb-parish">' + E(d.parish || "") + '</div>'
+      + '<div class="pb-footer">' + E(d.reg_number) + ' · 5–9 Jan 2027</div></div>' + qr + '</div>';
+  }
+  return '<div class="pb"><div class="pb-header"><h3>Hoima Catholic Diocese</h3><p>Diocesan Youth Conference 2027</p></div>'
+    + '<div class="pb-theme">“Take Courage, I Have Overcome the World” (Jn 16:33)</div>'
+    + '<div class="pb-name">' + E(d.full_name) + '</div><div class="pb-role ' + rc + '">' + E(role).toUpperCase() + '</div>'
+    + '<div class="pb-parish">' + E(d.parish || "") + '</div>' + qr
+    + '<div class="pb-footer">' + E(d.reg_number) + '<br>5th – 9th Jan 2027 · Mpasaana Parish, Kibaale</div></div>';
+}
+
+function render() {
+  var lay = $("layout").value, items = SAMPLE ? sampleData() : LIST;
+  $("cnt").textContent = LIST.length;
+  $("pages").textContent = LIST.length ? "· " + Math.ceil(LIST.length / PER_PAGE[lay]) + " page(s)" : "";
+  $("list").innerHTML = LIST.map(function (d, i) {
+    return '<div class="mrow"><div><b>' + E(d.full_name) + '</b> <span class="small muted">' + E(d.reg_number) + ' · ' + E(d.parish || "") + '</span></div><button class="sbtn" data-rm="' + i + '">✕</button></div>';
+  }).join("") || '<p class="small muted">Empty.</p>';
+  $("list").querySelectorAll("[data-rm]").forEach(function (b) { b.onclick = function () { LIST.splice(+b.dataset.rm, 1); render(); }; });
+  $("sheet").className = "l-" + lay;
+  $("sheet").innerHTML = items.filter(function (d) { return d.qr_token || SAMPLE; }).map(function (d) { return badge(d, lay); }).join("");
+}
+function sampleData() {
+  var names = ["Sample Participant", "Sample Leader", "Sample Clergy", "Sample Organizer"], roles = ["Participant", "Group Leader", "Clergy", "Organizing Team"], out = [];
+  var n = { "1": 1, "4": 4, "10": 10 }[$("layout").value];
+  for (var i = 0; i < n; i++) out.push({ full_name: names[i % 4], role: roles[i % 4], parish: "Sample Parish", reg_number: "HDYC27-I-000" + (i + 1), qr_token: "SAMPLE" + i });
+  return out;
+}
+$("layout").onchange = render;
+
+var tmr;
+$("q").oninput = function () {
+  clearTimeout(tmr);
+  tmr = setTimeout(async function () {
+    var q = $("q").value.trim();
+    if (q.length < 2) { $("res").innerHTML = ""; $("resbar").classList.add("hidden"); RESULTS = []; return; }
+    var r = await HDYC.sb.rpc("badge_search", { p_q: q });
+    RESULTS = r.data || [];
+    if (!RESULTS.length) { $("res").innerHTML = '<p class="small muted">No matches.</p>'; $("resbar").classList.add("hidden"); return; }
+    var paid = RESULTS.filter(function (x) { return x.payment_status === "Paid"; }).length;
+    $("resbar").classList.toggle("hidden", !paid);
+    $("addall").textContent = "Add all paid results (" + paid + ")";
+    $("res").innerHTML = RESULTS.map(function (x) {
+      var isPaid = x.payment_status === "Paid";
+      return '<div class="mrow"><div><b>' + E(x.full_name) + '</b> <span class="small muted">' + E(x.reg_number) + '</span> <span class="badge ' + (isPaid ? "ok" : "bad") + '">' + (isPaid ? "Paid" : "Unpaid") + '</span></div>'
+        + '<button class="sbtn ' + (isPaid ? "" : "dis") + '" data-add="' + E(x.reg_number) + '" ' + (isPaid ? "" : "disabled") + '>' + (isPaid ? "Add" : "Blocked") + '</button></div>';
+    }).join("");
+    $("res").querySelectorAll("[data-add]").forEach(function (b) {
+      b.onclick = function () { addOne(RESULTS.find(function (x) { return x.reg_number === b.dataset.add; })); render(); };
+    });
+  }, 300);
+};
+function addOne(x) { if (x && x.payment_status === "Paid" && !LIST.find(function (y) { return y.reg_number === x.reg_number; })) LIST.push(x); }
+$("addall").onclick = function () { RESULTS.forEach(addOne); render(); };
+$("clear").onclick = function () { LIST = []; SAMPLE = false; render(); };
+
+function doPrint() { setTimeout(function () { window.print(); }, 250); }
+$("sample").onclick = function () { SAMPLE = true; render(); doPrint(); setTimeout(function () { SAMPLE = false; render(); }, 1500); };
+$("print").onclick = async function () {
+  if (!LIST.length) return HDYC.toast("Add at least one person first.", "err");
+  var missing = LIST.filter(function (d) { return !d.qr_token; }).length;
+  if (missing && !confirm(missing + " person(s) have no QR code and will be skipped. Continue?")) return;
+  var r = await HDYC.sb.rpc("log_prints", { p_regs: LIST.map(function (x) { return x.reg_number; }), p_kind: "pos", p_gate: "Badges", p_note: $("reason").value });
+  if (r.error) { if (!confirm("Could not log this print (" + r.error.message + "). Print anyway?")) return; }
+  render(); doPrint();
+};
+render();
+})();
+</script>
+</body>
+</html>

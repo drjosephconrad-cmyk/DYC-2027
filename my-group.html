@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Group · HDYC 2027</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1f3a">
+<style>
+.hidden{display:none!important}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:0}
+.me{background:#fffbea;border-radius:8px;padding-left:8px;padding-right:8px}
+.av{flex:none;width:36px;height:36px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.85rem}
+.pbar{height:12px;background:var(--line);border-radius:999px;overflow:hidden;margin:8px 0}.pbar div{height:100%;background:var(--ok);transition:width .6s}
+.hero{background:var(--navy);color:#fff;border-radius:18px;padding:20px;border-bottom:4px solid var(--gold)}
+.hero h1{color:#fff;margin:0 0 4px;font-size:1.4rem}.hero .ref{color:var(--gold-2);font-weight:700;font-size:.9rem}
+</style>
+</head>
+<body data-page="my-group">
+<header id="site-header"></header>
+<main class="section"><div class="container" style="max-width:640px">
+
+  <div id="signin" class="card hidden">
+    <h1 style="margin:0 0 6px;font-size:1.4rem">My group</h1>
+    <p class="muted small">Enter your registration number and the phone number you registered with.</p>
+    <div class="field"><label>Registration number</label><input id="i-ref" placeholder="HDYC27-I-0001" autocapitalize="characters"></div>
+    <div class="field"><label>Phone number</label><input id="i-phone" type="tel" inputmode="tel" placeholder="07XXXXXXXX"></div>
+    <button class="btn btn-gold btn-block" id="i-go" type="button">Show my group</button>
+    <p class="small" id="i-msg" style="color:var(--bad);margin:8px 0 0"></p>
+  </div>
+
+  <div id="loading" class="center muted" style="margin-top:40px">Loading your group…</div>
+
+  <div id="view" class="hidden">
+    <div class="hero">
+      <div class="ref" id="g-ref"></div>
+      <h1 id="g-name"></h1>
+      <div class="small" id="g-parish" style="opacity:.9"></div>
+    </div>
+
+    <div class="card" style="margin-top:14px" id="leader-card">
+      <h3 style="margin:0 0 6px">Your group leader</h3>
+      <div id="g-leader"></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3 style="margin:0">Group payments</h3>
+      <div class="pbar"><div id="g-bar" style="width:0"></div></div>
+      <p class="small" id="g-paid" style="margin:0"></p>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3 style="margin:0 0 4px">Members <span class="muted small" id="g-count"></span></h3>
+      <p class="small muted" style="margin:0 0 6px">Only first names and payment status are shown.</p>
+      <div id="g-list"></div>
+    </div>
+
+    <div class="btn-row noprint" style="margin-top:14px"><a class="btn btn-navy" id="back" href="/pass.html">← Back to my pass</a></div>
+  </div>
+
+  <div id="nogroup" class="card hidden center">
+    <div style="font-size:3rem">🙋</div>
+    <h2>You registered as an individual</h2>
+    <p class="muted">You are not part of a group registration. If your parish is registering a group, ask your youth leader to add you.</p>
+    <a class="btn btn-navy" href="/pass.html" id="back2">← Back to my pass</a>
+  </div>
+</div></main>
+<footer id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/site.js"></script>
+<script>
+(function () {
+"use strict";
+var $ = function (i) { return document.getElementById(i); };
+var E = HDYC.esc;
+var ref = (new URLSearchParams(location.search).get("ref") || "").trim().toUpperCase();
+var phone = ""; try { phone = sessionStorage.getItem("hdyc_phone") || ""; } catch (x) {}
+
+function waLink(num, msg) {
+  var d = String(num || "").replace(/\D/g, "");
+  if (d.startsWith("0")) d = "256" + d.slice(1); else if (d.length === 9) d = "256" + d;
+  return "https://wa.me/" + d + "?text=" + encodeURIComponent(msg);
+}
+function initials(n) { var w = String(n || "?").split(" "); return ((w[0] || "?")[0] + (w[1] ? w[1][0] : "")).toUpperCase(); }
+
+async function loadGroup() {
+  if (!HDYC.sb) return;
+  $("signin").classList.add("hidden"); $("loading").classList.remove("hidden");
+  var r = await HDYC.sb.rpc("get_my_group", { p_reg: ref, p_phone: phone });
+  $("loading").classList.add("hidden");
+  var d = r.data;
+  if (r.error || !d || d.error) {
+    $("signin").classList.remove("hidden"); $("i-ref").value = ref;
+    $("i-msg").textContent = "We could not match that registration number and phone. Please check and try again.";
+    return;
+  }
+  var back = "/pass.html?ref=" + encodeURIComponent(ref);
+  $("back").href = back; $("back2").href = back;
+  if (!d.group) { $("nogroup").classList.remove("hidden"); return; }
+
+  $("g-ref").textContent = d.ref || "";
+  $("g-name").textContent = d.name || "My group";
+  $("g-parish").textContent = d.parish || "";
+  if (d.leader_name || d.leader_phone) {
+    var lp = d.leader_phone || "";
+    $("g-leader").innerHTML = "<p style='margin:0 0 8px'><b>" + E(d.leader_name || "") + "</b></p>"
+      + (lp ? '<div class="btn-row" style="justify-content:flex-start"><a class="btn btn-gold" href="tel:' + E(lp) + '">📞 Call</a><a class="btn btn-ghost dark" target="_blank" rel="noopener" href="' + E(waLink(lp, "Hello, I am " + (d.full_name || "") + " from " + (d.name || "our group") + " for DYC 2027.")) + '">💬 WhatsApp</a></div>' : "");
+  } else { $("leader-card").classList.add("hidden"); }
+
+  var pct = d.total ? Math.round(d.paid / d.total * 100) : 0;
+  $("g-bar").style.width = pct + "%";
+  $("g-paid").innerHTML = "<b>" + d.paid + " of " + d.total + "</b> members have paid (" + pct + "%).";
+  $("g-count").textContent = "(" + d.total + ")";
+  $("g-list").innerHTML = (d.members || []).map(function (m) {
+    return '<div class="mrow' + (m.me ? " me" : "") + '"><div style="display:flex;align-items:center;gap:10px"><div class="av">' + E(initials(m.name)) + "</div><div><b>" + E(m.name) + "</b>" + (m.me ? ' <span class="badge warn">You</span>' : "")
+      + '<div class="small muted">' + E(m.role || "Participant") + "</div></div></div>"
+      + '<span class="badge ' + (m.paid ? "ok" : "bad") + '">' + (m.paid ? "Paid" : "Unpaid") + "</span></div>";
+  }).join("") || '<p class="small muted">No members yet.</p>';
+  $("view").classList.remove("hidden");
+}
+
+$("i-go").onclick = function () {
+  ref = $("i-ref").value.trim().toUpperCase(); phone = $("i-phone").value.trim();
+  if (!ref || phone.replace(/\D/g, "").length < 9) { $("i-msg").textContent = "Enter both your registration number and phone."; return; }
+  try { sessionStorage.setItem("hdyc_phone", phone); } catch (x) {}
+  history.replaceState(null, "", "?ref=" + encodeURIComponent(ref));
+  $("i-msg").textContent = ""; loadGroup();
+};
+
+if (ref && phone) loadGroup();
+else { $("loading").classList.add("hidden"); $("signin").classList.remove("hidden"); $("i-ref").value = ref; }
+})();
+</script>
+</body>
+</html>

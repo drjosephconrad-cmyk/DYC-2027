@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact · HDYC 2027</title>
+<meta name="theme-color" content="#0b1f3a">
+</head>
+<body data-page="contact">
+<header id="site-header"></header>
+<section class="hero" style="padding:32px 0"><div class="container"><h1>Contact</h1><p class="verse" style="margin:0">Hoima Diocesan Youth Conference 2027 · Youth Office</p></div></section>
+<main class="section"><div class="container" style="max-width:720px">
+  <p class="center muted">Questions about registration, payments, accommodation, programme or safety? Reach the conference team on any of these numbers.</p>
+  <div id="cts" class="grid" style="margin-top:14px"></div>
+  <div class="card center" style="margin-top:16px"><h3>💬 Conference WhatsApp group</h3>
+    <p class="small muted">Announcements, reminders and programme changes are shared here.</p>
+    <a class="btn btn-navy" id="wa" href="#" target="_blank" rel="noopener">Join the WhatsApp group</a></div>
+  <div class="card" style="margin-top:16px"><h3>Quick answers</h3>
+    <p class="small" style="margin:0">💳 Paying a fee, contribution or donation: see <a href="/donate.html">Donate / Support</a> and <a href="/contribute.html">Parish Contribution</a>.<br>🎫 Lost your registration number: send your full name, parish and phone number to the team.<br>📖 Programme and venue: <a href="/programme.html">Programme</a>, <a href="/venue.html">Venue &amp; Travel</a>.<br>❓ More: <a href="/faqs.html">FAQs</a>.</p></div>
+  <div class="card center" style="margin-top:16px"><h3>Share your story</h3>
+    <p class="small muted" style="margin:0">Testimonies and photos from past conferences are welcome. Send them to the Youth Leader or Coordinator.</p></div>
+</div></main>
+<footer id="site-footer"></footer>
+<script src="/assets/site.js"></script>
+<script>
+(function () {
+  function wa(n) { var d = String(n).replace(/[^0-9]/g, ""); return "https://wa.me/256" + d.slice(1) + "?text=" + encodeURIComponent("Hello, I have a question about DYC 2027."); }
+  document.getElementById("cts").innerHTML = HDYC.contacts.map(function (c) {
+    return '<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><div class="small muted">' + c[0] + '</div><b style="font-size:1.2rem;color:var(--navy)">' + c[1] + "</b></div>"
+      + '<div class="btn-row"><a class="btn btn-navy" href="tel:' + c[1] + '">Call</a><a class="btn btn-ghost dark" target="_blank" rel="noopener" href="' + wa(c[1]) + '">WhatsApp</a></div></div>';
+  }).join("");
+  document.getElementById("wa").href = HDYC.whatsapp;
+})();
+</script>
+</body>
+</html>

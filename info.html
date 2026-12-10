@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essential Info · HDYC 2027</title>
+<meta name="theme-color" content="#0b1f3a">
+</head>
+<body data-page="info">
+<header id="site-header"></header>
+<main class="section"><div class="container" style="max-width:720px">
+  <h1 class="center">Essential Info</h1>
+  <p class="center muted">Everything you need to know on-site.</p>
+
+  <div class="card" style="margin-top:20px">
+    <h3>🚨 Emergency Contacts</h3>
+    <div id="cts" class="grid" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+    <h3>📍 Venue Map & Directions</h3>
+    <p class="small muted">Mpasaana Parish Grounds</p>
+    <div style="background:#f5f7fb; height:200px; border-radius:12px; display:flex; align-items:center; justify-content:center; border:1px dashed var(--line);">
+      <span class="muted small">Map integration coming soon</span>
+    </div>
+    <a href="https://www.google.com/maps/search/?api=1&query=Mpasaana+Parish+Kibaale+Uganda" target="_blank" class="btn btn-navy btn-block" style="margin-top:12px">Open in Google Maps</a>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+    <h3>🕒 Programme at a Glance</h3>
+    <p class="small muted">Highlights of the week. <a href="/programme.html">See full programme</a></p>
+    <ul style="line-height:1.8; padding-left:20px;">
+      <li>Holy Mass, talks, workshops, sports and praise every day.</li>
+      <li>Exact times are on the <a href="/programme.html">Programme page</a> and in your portal.</li>
+    </ul>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+    <h3>🏠 My Lodging</h3>
+    <p class="small">Check your specific hostel and room assignment in <a href="/pass.html">My Portal</a>.</p>
+  </div>
+
+</div></main>
+<footer id="site-footer"></footer>
+<script src="/assets/site.js"></script>
+<script>
+document.getElementById("cts").innerHTML = HDYC.contacts.map(function (c) { 
+  return '<div style="padding:10px;border:1px solid var(--line);border-radius:8px;text-align:center"><div class="small muted">' + c[0] + '</div><a href="tel:' + c[1] + '" style="font-weight:700;color:var(--navy);text-decoration:none;">' + c[1] + '</a></div>'; 
+}).join("");
+</script>
+</body>
+</html>

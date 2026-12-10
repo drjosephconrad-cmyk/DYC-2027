@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parish Portal · HDYC 2027</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1f3a">
+<style>
+.hidden{display:none!important}
+.kps{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+@media(min-width:800px){.kps{grid-template-columns:repeat(4,1fr)}}
+.kp{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.kp b{display:block;font-size:1.3rem;color:var(--navy)}
+.kp span{font-size:.76rem;color:var(--muted)}
+.sbtn{padding:6px 12px;border:0;border-radius:8px;font-weight:700;font-size:.8rem;cursor:pointer;background:var(--navy);color:#fff;text-decoration:none;display:inline-block}
+.sbtn.g{background:var(--gold);color:var(--navy)}
+.sbtn.w{background:#25D366;color:#fff}
+</style>
+</head>
+<body data-page="parish">
+<header id="site-header"></header>
+<main class="section"><div class="container">
+  
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+    <div><h1 style="margin:0" id="pname">Parish Dashboard</h1><div class="small muted"><span id="pvic"></span> · <span id="who"></span></div></div>
+    <div><button class="sbtn g" id="refresh">Refresh</button> <button class="sbtn" id="out">Sign Out</button></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Parish Contribution</h3>
+    <div id="contrib"><p class="muted">Loading...</p></div>
+  </div>
+
+  <div class="kps" id="kps" style="margin-top:16px"></div>
+
+  <div class="card">
+    <h3>Our Registered Youth</h3>
+    <div style="margin-bottom:10px;display:flex;gap:10px">
+      <input id="q" placeholder="Search name, reg number..." style="flex:1;padding:10px">
+    </div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Reg No</th><th>Name</th><th>Phone</th><th>Paid/Fee</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table></div>
+  </div>
+
+  <div class="card" style="margin-top:16px;text-align:center">
+    <h3>Share with your Parish</h3>
+    <p class="small muted">Send this link to your youth so they can register.</p>
+    <input id="lnk" readonly style="text-align:center;font-weight:bold;margin-bottom:10px">
+    <button class="btn btn-navy btn-block" onclick="navigator.clipboard.writeText(document.getElementById('lnk').value); HDYC.toast('Copied link','ok')">Copy Registration Link</button>
+  </div>
+
+</div></main>
+<footer id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/site.js"></script>
+<script>
+(async function(){
+var $ = function(i){return document.getElementById(i);};
+if (!HDYC.sb) return alert("Not connected");
+var session = await HDYC.sb.auth.getSession();
+if (!session.data.session) { location.href = "/signin.html#team"; return; }
+
+$("out").onclick = async function(){ await HDYC.sb.auth.signOut(); location.href = "/signin.html"; };
+$("lnk").value = location.origin + "/register.html";
+
+var D = null;
+function n(v){return Number(v||0).toLocaleString("en-UG");}
+function bc(s){return s==="Paid"?"ok":(s==="Partial"?"warn":"bad");}
+
+async function load() {
+  var r = await HDYC.sb.rpc("parish_portal");
+  if (r.error) return alert(r.error.message);
+  if (!r.data) { alert("No parish linked to this account."); return; }
+  D = r.data;
+  render();
+}
+
+function render() {
+  var p = D.parish || {};
+  $("pname").textContent = (p.parish || "My") + " Parish";
+  $("pvic").textContent = (p.vicariate || "") + " Vicariate";
+  
+  var pct = p.due ? Math.min(100, Math.round((p.paid / p.due) * 100)) : 0;
+  $("contrib").innerHTML = '<div class="grid c3" style="text-align:center"><div><b style="font-size:1.3rem;color:var(--navy)">UGX ' + n(p.due) + '</b><br><span class="small muted">Due</span></div><div><b style="font-size:1.3rem;color:var(--ok)">UGX ' + n(p.paid) + '</b><br><span class="small muted">Paid</span></div><div><b style="font-size:1.3rem;color:var(--bad)">UGX ' + n(p.balance) + '</b><br><span class="small muted">Balance</span></div></div>'
+    + '<div class="prog" style="height:12px;background:var(--line);border-radius:99px;margin:14px 0"><div style="height:100%;background:var(--gold);width:' + pct + '%;border-radius:99px"></div></div>'
+    + '<p class="small center muted">' + pct + '% of parish contribution paid.</p>';
+
+  var P = D.people || [];
+  var full = P.filter(function(x){ return x.payment_status === "Paid"; }).length;
+  var ci = P.filter(function(x){ return x.checked_in; }).length;
+  
+  $("kps").innerHTML = 
+    '<div class="kp"><b>' + n(P.length) + '</b><span>Registered Youth</span></div>'
+    + '<div class="kp"><b>' + n(full) + '</b><span>Paid in Full</span></div>'
+    + '<div class="kp"><b>' + n(ci) + '</b><span>Checked In</span></div>'
+    + '<div class="kp"><b>UGX ' + n(P.reduce(function(s,x){return s + Number(x.balance||0);}, 0)) + '</b><span>Outstanding Fees</span></div>';
+
+  renderList();
+}
+
+function renderList() {
+  var q = $("q").value.toLowerCase();
+  var P = D.people || [];
+  var rows = P.filter(function(x){
+    if (!q) return true;
+    return (x.full_name + " " + x.reg_number + " " + (x.phone||"")).toLowerCase().indexOf(q) > -1;
+  });
+
+  $("tbody").innerHTML = rows.map(function(x){
+    var waText = "Hi " + x.full_name.split(" ")[0] + ", this is your parish youth team. Your DYC 2027 balance is UGX " + n(x.balance) + ". Please pay soon.";
+    var waLink = "https://wa.me/256" + (x.phone||"").replace(/^0/, "") + "?text=" + encodeURIComponent(waText);
+    
+    return "<tr>"
+      + "<td><b>" + HDYC.esc(x.reg_number) + "</b></td>"
+      + "<td>" + HDYC.esc(x.full_name) + "</td>"
+      + "<td>" + HDYC.esc(x.phone || "-") + "</td>"
+      + "<td>" + n(x.paid) + " / " + n(x.fee) + "</td>"
+      + '<td><span class="badge ' + bc(x.payment_status) + '">' + x.payment_status + "</span></td>"
+      + "<td>" + (x.balance > 0 && x.phone ? '<a class="sbtn w" href="' + waLink + '" target="_blank">Remind</a>' : "-") + "</td>"
+      + "</tr>";
+  }).join("") || '<tr><td colspan="6" class="muted">No youth registered yet.</td></tr>';
+}
+$("q").oninput = renderList;
+$("refresh").onclick = load;
+
+await load();
+})();
+</script>
+</body>
+</html>

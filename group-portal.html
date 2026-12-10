@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Group Leader Portal · HDYC 2027</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1f3a">
+</head>
+<body data-page="group-portal">
+<header id="site-header"></header>
+<main class="section"><div class="container" style="max-width:720px">
+  
+  <div id="msg"></div>
+
+  <form class="card" id="login-form">
+    <h2>Group Leader Portal</h2>
+    <p class="small muted">Enter your Group Code and the phone number you used during registration.</p>
+    <div class="field"><label>Group Code</label><input id="l-ref" placeholder="HDYC27-GRP-0001" autocapitalize="characters"></div>
+    <div class="field"><label>Leader Phone</label><input id="l-phone" type="tel" placeholder="07XXXXXXXX"></div>
+    <button class="btn btn-gold btn-block" type="submit">Open Group</button>
+    <p class="small muted center" style="margin-top:12px">Don't have a group yet? <a href="/register.html#group">Register a group</a>.</p>
+  </form>
+
+  <div id="portal" class="hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <div>
+        <h2 style="margin:0" id="g-name">Group Name</h2>
+        <div class="small muted" id="g-ref">Group Code</div>
+      </div>
+      <button class="btn btn-ghost dark" onclick="location.reload()" style="padding:8px 12px; font-size:0.8rem;">Sign Out</button>
+    </div>
+
+    <div class="kps" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:20px;">
+      <div class="card" style="padding:16px; text-align:center;">
+        <b style="display:block; font-size:1.5rem; color:var(--navy)" id="stat-total">0</b>
+        <span class="small muted">Total Members</span>
+      </div>
+      <div class="card" style="padding:16px; text-align:center;">
+        <b style="display:block; font-size:1.5rem; color:var(--ok)" id="stat-paid">0</b>
+        <span class="small muted">Paid in Full</span>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px;">
+      <h3>Add a New Member</h3>
+      <div class="field"><label>Full Name *</label><input id="m-name" placeholder="First and surname"></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="field"><label>Gender *</label><select id="m-gender"><option value="">Select</option><option>Male</option><option>Female</option></select></div>
+        <div class="field"><label>Age *</label><input id="m-age" type="number" min="10" max="40"></div>
+      </div>
+      <div class="field"><label>Phone (optional)</label><input id="m-phone" type="tel"></div>
+      <button class="btn btn-gold btn-block" id="add-btn" type="button">➕ Add Member to Group</button>
+    </div>
+
+    <div class="card">
+      <h3>My Members</h3>
+      <div id="members-list" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+</div></main>
+<footer id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/site.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  var $ = function(i){return document.getElementById(i);};
+  if (!window.HDYC || !HDYC.sb) {
+    $("msg").innerHTML = '<div class="alert err">Database connection failed. Please refresh.</div>';
+    return;
+  }
+
+  var sb = HDYC.sb;
+  var currentGroupRef = "";
+  var currentLeaderPhone = "";
+
+  function msg(t, c) { $("msg").innerHTML = t ? '<div class="alert ' + (c||"err") + '">' + HDYC.esc(t) + '</div>' : ""; }
+
+  $("login-form").onsubmit = async function(e) {
+    e.preventDefault();
+    msg(""); 
+    var ref = $("l-ref").value.trim().toUpperCase();
+    var phone = $("l-phone").value.trim();
+    if (!ref || !phone) return msg("Enter both fields.");
+    
+    var b = e.target.querySelector('button'); b.disabled = true; b.textContent = "Loading...";
+    var r = await sb.rpc("get_group_portal", { p_group_ref: ref, p_leader_phone: phone });
+    b.disabled = false; b.textContent = "Open Group";
+    
+    if (r.error) return msg("System Error: " + r.error.message);
+    if (!r.data) return msg("Group not found. Check your Group Code and Phone Number.");
+    
+    currentGroupRef = ref;
+    currentLeaderPhone = phone;
+    renderPortal(r.data);
+  };
+
+  function renderPortal(d) {
+    $("login-form").classList.add("hidden");
+    $("portal").classList.remove("hidden");
+    
+    $("g-name").textContent = d.name;
+    $("g-ref").textContent = d.group_ref + " · " + d.parish;
+    $("stat-total").textContent = d.members.length;
+    $("stat-paid").textContent = d.members.filter(function(m){ return m.payment_status === 'Paid'; }).length;
+
+    $("members-list").innerHTML = d.members.map(function(m){
+      // If they are unpaid, allow the leader to delete them
+      var delBtn = m.payment_status === 'Unpaid' 
+        ? '<button class="sbtn r" onclick="removeMember(\'' + m.reg_number + '\', \'' + m.full_name + '\')" style="margin-left:10px; padding:4px 8px; font-size:0.7rem;">Delete</button>' 
+        : '';
+        
+      return '<div style="padding:10px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center;">'
+        + '<div><b>' + HDYC.esc(m.full_name) + '</b><div class="small muted">' + HDYC.esc(m.reg_number) + ' · ' + HDYC.esc(m.gender) + ', ' + m.age + '</div></div>'
+        + '<div style="display:flex; align-items:center;">'
+        + '<span class="badge ' + (m.payment_status === 'Paid' ? 'ok' : 'bad') + '">' + m.payment_status + '</span>'
+        + delBtn
+        + '</div>'
+        + '</div>';
+    }).join("");
+  }
+
+  window.removeMember = async function(reg, name) {
+    if (!confirm("Are you sure you want to delete " + name + "? This cannot be undone.")) return;
+    msg("");
+    
+    var r = await sb.rpc("remove_group_member", { 
+      p_group_ref: currentGroupRef, 
+      p_leader_phone: currentLeaderPhone,
+      p_reg_number: reg
+    });
+
+    if (r.error) return msg(r.error.message);
+
+    msg("✅ " + name + " was removed from the group.", "ok");
+    
+    // Refresh
+    var res = await sb.rpc("get_group_portal", { p_group_ref: currentGroupRef, p_leader_phone: currentLeaderPhone });
+    if (res.data) renderPortal(res.data);
+  };
+
+  $("add-btn").onclick = async function() {
+    msg("");
+    var name = $("m-name").value.trim();
+    var gender = $("m-gender").value;
+    var age = parseInt($("m-age").value, 10);
+    var phone = $("m-phone").value.trim() || null;
+
+    if (!name || !gender || !(age >= 10 && age <= 40)) {
+      return msg("Please enter a valid Name, Gender, and Age (10-40).");
+    }
+
+    var b = this; b.disabled = true; b.textContent = "Adding...";
+    var r = await sb.rpc("add_group_member", { 
+      p_group_ref: currentGroupRef, 
+      p_leader_phone: currentLeaderPhone, 
+      m: { full_name: name, gender: gender, age: age, phone: phone } 
+    });
+
+    b.disabled = false; b.textContent = "➕ Add Member to Group";
+    if (r.error) return msg("Error: " + r.error.message);
+
+    msg("✅ " + name + " added successfully! Reg No: " + r.data.reg_number, "ok");
+    $("m-name").value = ""; $("m-gender").value = ""; $("m-age").value = ""; $("m-phone").value = "";
+
+    var res = await sb.rpc("get_group_portal", { p_group_ref: currentGroupRef, p_leader_phone: currentLeaderPhone });
+    if (res.data) renderPortal(res.data);
+  };
+
+});
+</script>
+</body>
+</html>

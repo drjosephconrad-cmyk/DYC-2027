@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pre-printed Cards · HDYC 2027</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1f3a">
+<style>
+.hidden{display:none!important}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:16px 0 12px;border-bottom:2px solid var(--line);padding-bottom:10px}
+.tabs button{padding:9px 14px;border-radius:8px;border:0;background:transparent;color:var(--muted);font-weight:700;cursor:pointer;font-size:.9rem;white-space:nowrap}
+.tabs button.on{background:var(--navy);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>input,.row>select{flex:1;min-width:130px}
+.sbtn{padding:8px 14px;border:0;border-radius:8px;font-weight:700;font-size:.85rem;cursor:pointer;background:var(--navy);color:#fff}
+.sbtn.g{background:var(--ok)}.sbtn.y{background:var(--gold);color:var(--navy)}.sbtn.r{background:var(--bad)}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0}
+.stat div{background:#f5f7fb;border-radius:10px;padding:10px;text-align:center}.stat b{display:block;font-size:1.2rem;color:var(--navy)}.stat span{font-size:.72rem;color:var(--muted)}
+.prev{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.prev .box{zoom:.5}
+.okbox{background:#e8f6ee;border:1px solid #b5e0c6;color:#14532d;border-radius:10px;padding:12px;margin-top:10px}
+.warnbox{background:#fff7de;border:1px solid #f1d58b;color:#7a5c00;border-radius:10px;padding:10px;margin-top:8px;font-size:.9rem}
+table.t{width:100%;border-collapse:collapse;font-size:.88rem}table.t th,table.t td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:center}table.t th:first-child,table.t td:first-child{text-align:left}
+
+/* ===== printable cards (A6-style, 4 per A4, double sided) ===== */
+#sheet{display:none}
+.pg{display:grid;grid-template-columns:98mm 98mm;grid-auto-rows:138mm;gap:4mm;justify-content:center;align-content:center;width:210mm;height:297mm;box-sizing:border-box;page-break-after:always}
+.pg:last-child{page-break-after:auto}
+.cd{width:98mm;height:138mm;box-sizing:border-box;border:.25mm dashed #888;position:relative;overflow:hidden;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#111;text-align:center}
+.cd.empty{border:0}
+.cd .hole{position:absolute;top:3.5mm;left:50%;width:9mm;height:3mm;margin-left:-4.5mm;border:.3mm solid #999;border-radius:2mm}
+.cd .hd{display:flex;align-items:center;justify-content:center;gap:3mm;padding:9mm 4mm 2mm}
+.cd .hd img{width:12mm;height:12mm;object-fit:contain}
+.cd .hd div{font-size:6.5pt;line-height:1.25;font-weight:bold;text-align:left;text-transform:uppercase}
+.cd .hd div b{display:block;color:#c0392b;font-size:7.5pt}
+.cd .panel{background:var(--c);padding:3mm 7mm 3mm;margin-top:1mm}
+.cd .box{background:#fff;border-radius:5mm;padding:3mm 3mm 2.5mm}
+.cd .cat{font-family:Georgia,serif;font-size:17pt;font-weight:800;color:var(--c);display:inline-block;padding-bottom:1mm;border-bottom:.6mm solid #c9a227;margin-bottom:2mm}
+.cd .nm{border:.4mm solid #111;border-radius:2mm;height:12mm;text-align:left;padding:1mm 2mm;font-size:6pt;color:#888;margin-bottom:2.5mm}
+.cd .qr img{width:40mm;height:40mm;display:block;margin:0 auto;image-rendering:pixelated}
+.cd .cc{font-size:8pt;font-weight:bold;letter-spacing:.4mm;margin-top:1.2mm}
+.cd .th{color:#fff;font-size:7pt;margin-top:3mm;font-style:italic;line-height:1.3}
+.cd .th small{display:block;font-style:normal;font-size:6pt;letter-spacing:.4mm;margin-top:1mm}
+.cd .ft{font-size:6.3pt;color:#444;margin-top:3mm;letter-spacing:.3mm;font-weight:bold}
+.cd.bk{text-align:left}
+.cd.bk .hd{justify-content:center}
+.cd.bk .bt{text-align:center;font-size:7.5pt;font-weight:bold;letter-spacing:.5mm;padding-bottom:2mm;border-bottom:.7mm solid #c9a227;margin:1mm 8mm 3mm}
+.cd.bk ul{margin:0;padding:0 8mm 0 12mm;font-size:7.2pt;line-height:1.35}.cd.bk li{margin-bottom:1.6mm}
+.cd.bk .em{font-size:7pt;font-weight:bold;letter-spacing:.4mm;color:#c0392b;margin:3mm 8mm 1mm}
+.cd.bk .ph{font-size:10pt;font-weight:bold;margin:0 8mm}
+.cd.bk .wr{display:flex;gap:3mm;margin:3mm 8mm 0}.cd.bk .wr div{flex:1;border:.35mm solid #111;border-radius:1.5mm;height:9mm;font-size:6pt;color:#777;padding:.8mm 1.5mm}
+.cd.bk .bc{margin:3mm 8mm 0;text-align:center}.cd.bk .bc svg{width:100%;height:11mm}
+.cd.bk .bc div{font-size:8pt;font-weight:bold;letter-spacing:.8mm;margin-top:1mm}
+.cd.bk .lf{position:absolute;left:6mm;right:6mm;bottom:5mm;background:#111;color:#fff;font-size:6.3pt;padding:2mm;text-align:center;line-height:1.35}
+@media print{
+  @page{size:A4;margin:0}
+  body.printing>*:not(#sheet){display:none!important}
+  body.printing{margin:0;background:#fff}
+  body.printing #sheet{display:block!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body data-page="cards">
+<header id="site-header"></header>
+<main class="section"><div class="container" style="max-width:760px">
+  <h1 style="margin:0 0 4px">Pre-printed cards</h1>
+  <p class="small muted" style="margin:0">Print blank cards for each group of people in advance, then link a card to a person at the registration desk. <a href="/badges.html">Named badges instead →</a></p>
+
+  <div class="tabs" id="tabs">
+    <button class="on" data-t="act">✅ Give a card</button>
+    <button data-t="gen">🖨️ Make &amp; print</button>
+    <button data-t="stock">📦 Stock</button>
+  </div>
+
+  <!-- GIVE A CARD -->
+  <div id="t-act">
+    <div class="card">
+      <h3 style="margin-top:0">1. Scan or type the card</h3>
+      <div class="row"><input id="a-card" placeholder="HDYC-P-XXXXXX" autocapitalize="characters"><button class="sbtn" id="a-look" type="button">Check</button><button class="sbtn y" id="a-cam" type="button">📷 Scan</button></div>
+      <div id="a-reader" class="hidden" style="max-width:320px;margin:10px auto 0;border-radius:12px;overflow:hidden"></div>
+      <div id="a-info"></div>
+    </div>
+    <div class="card hidden" id="a2" style="margin-top:12px">
+      <h3 style="margin-top:0">2. Find the person</h3>
+      <input id="a-q" placeholder="Name, registration number or parish">
+      <div id="a-res" style="margin-top:8px"></div>
+    </div>
+    <div id="a-msg"></div>
+    <div class="card" style="margin-top:12px">
+      <h3 style="margin-top:0">Lost or damaged card</h3>
+      <p class="small muted">The old QR stops working at once, and the person's phone pass gets a new QR. Then give them a new card above.</p>
+      <div class="row"><input id="l-code" placeholder="Card code or registration number"><select id="l-why"><option>Lost</option><option>Damaged</option><option>Name correction</option></select><button class="sbtn r" id="l-go" type="button">Cancel this card</button></div>
+      <div id="l-msg" class="small" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <!-- MAKE & PRINT -->
+  <div id="t-gen" class="hidden">
+    <div class="card" id="gen-card">
+      <h3 style="margin-top:0">Make a new batch of blank cards</h3>
+      <div class="row">
+        <select id="g-cat"><option>Participant</option><option>Youth Leader</option><option>Organizing Team</option><option>Clergy</option></select>
+        <input id="g-qty" type="number" min="1" max="500" value="40" style="max-width:110px">
+        <input id="g-batch" placeholder="Batch name (optional)">
+      </div>
+      <div class="btn-row" style="justify-content:flex-start;margin-top:10px"><button class="btn btn-gold" id="g-make" type="button">Generate cards</button></div>
+      <div id="g-out"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h3 style="margin-top:0">Reprint blank cards</h3>
+      <div class="row"><select id="r-cat"><option>Participant</option><option>Youth Leader</option><option>Organizing Team</option><option>Clergy</option></select><button class="sbtn" id="r-load" type="button">Load blank cards</button></div>
+      <div id="r-out"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h3 style="margin-top:0">Printing tips</h3>
+      <ul class="small" style="line-height:1.7;padding-left:18px;margin:0">
+        <li>A4, scale 100%, margins none, “Background graphics” on. Print one test page first.</li>
+        <li>Double-sided: choose “flip on long edge”. Each card is 4 per sheet, front then back.</li>
+        <li>Use thick paper (200 gsm+), cut on the dashed lines, laminate, punch the slot, add a lanyard.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- STOCK -->
+  <div id="t-stock" class="hidden"><div class="card"><h3 style="margin-top:0">Card stock</h3><div id="s-out" class="small muted">Loading…</div></div></div>
+</div></main>
+<footer id="site-footer"></footer>
+<div id="sheet"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="/assets/site.js"></script>
+<script>
+(async function () {
+"use strict";
+var $ = function (i) { return document.getElementById(i); };
+var E = HDYC.esc;
+if (!HDYC.sb) return alert("Not connected");
+var s = await HDYC.sb.auth.getSession();
+if (!s.data.session) { location.href = "/signin.html#team"; return; }
+var role = (await HDYC.sb.rpc("get_my_role")).data || "";
+if (role !== "Admin" && role !== "Protocol") { alert("Only Admin and Protocol can manage cards."); location.href = "/dashboard.html"; return; }
+if (role !== "Admin") $("gen-card").classList.add("hidden");
+
+var CATS = {
+  "Participant":     { label: "PARTICIPANT",     color: "#1f8f4e" },
+  "Youth Leader":    { label: "YOUTH LEADER",    color: "#b7791f" },
+  "Organizing Team": { label: "ORGANIZING TEAM", color: "#c0392b" },
+  "Clergy":          { label: "CLERGY",          color: "#6d28d9" }
+};
+function catOf(r) {
+  r = String(r || "").toLowerCase();
+  if (/clergy|priest|chaplain/.test(r)) return "Clergy";
+  if (/organi/.test(r)) return "Organizing Team";
+  if (/leader|coordinator/.test(r)) return "Youth Leader";
+  return "Participant";
+}
+function clean(v) { return String(v || "").trim().toUpperCase().replace(/^HDYC27:/, ""); }
+function msg(el, html) { $(el).innerHTML = html; }
+
+// ---------- tabs ----------
+$("tabs").onclick = function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll("#tabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
+  ["act", "gen", "stock"].forEach(function (t) { $("t-" + t).classList.toggle("hidden", t !== b.dataset.t); });
+  if (b.dataset.t === "stock") loadStock();
+};
+
+// ---------- card artwork ----------
+function qrURL(token) {
+  var q = qrcode(0, "M"); q.addData("HDYC27:" + token); q.make();
+  var n = q.getModuleCount(), cell = 5, tot = cell * n, c = document.createElement("canvas");
+  c.width = tot; c.height = tot; var g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, tot, tot); g.fillStyle = "#000";
+  for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(k * cell, r * cell, cell, cell);
+  return c.toDataURL();
+}
+function barcode(code) {
+  try {
+    var sv = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    JsBarcode(sv, code, { format: "CODE128", displayValue: false, height: 36, margin: 0, width: 1.6 });
+    sv.setAttribute("preserveAspectRatio", "none");
+    return sv.outerHTML;
+  } catch (e) { return ""; }
+}
+var HEAD = '<div class="hd"><img src="/assets/logo-dyc.jpg" alt=""><div>Hoima Catholic Diocese<b>Diocesan Youth Conference 2027</b></div><img src="/assets/logo-youth.jpg" alt=""></div>';
+function front(c, cat) {
+  var k = CATS[cat];
+  return '<div class="cd" style="--c:' + k.color + '"><div class="hole"></div>' + HEAD
+    + '<div class="panel"><div class="box"><div class="cat">' + k.label + '</div><div class="nm">NAME</div>'
+    + '<div class="qr"><img alt="QR" src="' + qrURL(c.qr_token) + '"></div><div class="cc">' + E(c.card_code) + '</div></div>'
+    + '<div class="th">“Take Courage, I Have Overcome the World”<small>JOHN 16:33</small></div></div>'
+    + '<div class="ft">5–9 JAN 2027 · MPASAANA PARISH, KIBAALE</div></div>';
+}
+function back(c) {
+  var phones = (HDYC.contacts || []).map(function (x) { return x[1]; }).slice(0, 2);
+  return '<div class="cd bk"><div class="hole"></div>' + HEAD
+    + '<div class="bt">PASS GUIDELINES</div><ul>'
+    + '<li>This pass is personal: it admits the person named on the front and nobody else.</li>'
+    + '<li>Wear it where it can be seen, all week, inside the venue and at every meal.</li>'
+    + '<li>The code is scanned at the gate, at meals and at sessions. Keep it flat and dry.</li>'
+    + '<li>Show it whenever an official or an usher asks.</li></ul>'
+    + '<div class="em">EMERGENCY CONTACTS</div>' + phones.map(function (p) { return '<div class="ph">' + E(p) + "</div>"; }).join("")
+    + '<div class="wr"><div>PARISH</div><div>HOSTEL / ROOM</div></div>'
+    + '<div class="bc">' + barcode(c.card_code) + "<div>" + E(c.card_code) + "</div></div>"
+    + '<div class="lf">Lost or found? Return this card to the Registration desk.<br>This card is not transferable and remains the property of HDYC 2027.</div></div>';
+}
+function buildSheet(cards, cat) {
+  var out = [];
+  for (var i = 0; i < cards.length; i += 4) {
+    var g = cards.slice(i, i + 4), mirrored = [];
+    out.push('<div class="pg">' + g.map(function (c) { return front(c, cat); }).join("") + "</div>");
+    for (var j = 0; j < g.length; j += 2) {
+      mirrored.push(g[j + 1] ? back(g[j + 1]) : '<div class="cd empty"></div>');   // back sheet is flipped left-right
+      mirrored.push(back(g[j]));
+    }
+    out.push('<div class="pg">' + mirrored.join("") + "</div>");
+  }
+  return out.join("");
+}
+function printCards(cards, cat) {
+  $("sheet").innerHTML = buildSheet(cards, cat);
+  document.body.classList.add("printing");
+  setTimeout(function () {
+    window.print();
+    setTimeout(function () { document.body.classList.remove("printing"); $("sheet").innerHTML = ""; }, 800);
+  }, 400);
+}
+function preview(cards, cat) {
+  return '<div class="prev"><div class="box">' + front(cards[0], cat).replace('class="cd"', 'class="cd" style="--c:' + CATS[cat].color + ';border:.25mm solid #ccc"') + "</div><div class=\"box\">" + back(cards[0]) + "</div></div>";
+}
+function downloadCodes(cards, cat, batch) {
+  var txt = "card_code,category,batch\r\n" + cards.map(function (c) { return c.card_code + "," + cat + "," + (batch || ""); }).join("\r\n");
+  var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv" }));
+  a.download = "hdyc-cards-" + cat.replace(/ /g, "-") + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+}
+
+// ---------- generate ----------
+var LAST = null;
+$("g-make").onclick = async function () {
+  var cat = $("g-cat").value, qty = parseInt($("g-qty").value, 10);
+  if (!(qty >= 1 && qty <= 500)) return msg("g-out", '<div class="warnbox">Enter a number from 1 to 500.</div>');
+  if (!confirm("Create " + qty + " blank " + cat + " cards?")) return;
+  this.disabled = true; msg("g-out", '<p class="small muted">Creating…</p>');
+  var r = await HDYC.sb.rpc("create_card_batch", { p_category: cat, p_qty: qty, p_batch: $("g-batch").value.trim() || null });
+  this.disabled = false;
+  if (r.error || !r.data || !r.data.ok) return msg("g-out", '<div class="warnbox">Could not create cards: ' + E((r.error && r.error.message) || "unknown error") + "</div>");
+  LAST = { cards: r.data.cards, cat: cat, batch: r.data.batch };
+  msg("g-out", '<div class="okbox">✔ <b>' + LAST.cards.length + " " + E(cat) + "</b> cards created (batch " + E(LAST.batch) + "). "
+    + "That is " + Math.ceil(LAST.cards.length / 4) + " sheets, double-sided.</div>"
+    + '<div class="btn-row" style="justify-content:flex-start;margin-top:10px"><button class="btn btn-navy" id="g-print" type="button">🖨️ Print now</button><button class="btn btn-ghost dark" id="g-csv" type="button">⬇ Codes (CSV)</button></div>'
+    + preview(LAST.cards, cat));
+  $("g-print").onclick = function () { printCards(LAST.cards, LAST.cat); };
+  $("g-csv").onclick = function () { downloadCodes(LAST.cards, LAST.cat, LAST.batch); };
+};
+
+// ---------- reprint blank ----------
+var BLANK = [];
+$("r-load").onclick = async function () {
+  var cat = $("r-cat").value;
+  var r = await HDYC.sb.from("cards").select("card_code,qr_token,batch").eq("category", cat).eq("status", "Blank").order("card_code").limit(1000);
+  if (r.error) return msg("r-out", '<div class="warnbox">' + E(r.error.message) + "</div>");
+  BLANK = r.data || [];
+  if (!BLANK.length) return msg("r-out", '<p class="small muted">No blank ' + E(cat) + " cards in stock.</p>");
+  msg("r-out", '<p class="small"><b>' + BLANK.length + "</b> blank " + E(cat) + " cards. Print how many?</p>"
+    + '<div class="row"><input id="r-n" type="number" min="1" max="' + BLANK.length + '" value="' + Math.min(BLANK.length, 40) + '" style="max-width:110px"><button class="sbtn" id="r-print" type="button">🖨️ Print</button></div>');
+  $("r-print").onclick = function () { var n = Math.max(1, Math.min(BLANK.length, parseInt($("r-n").value, 10) || 1)); printCards(BLANK.slice(0, n), cat); };
+};
+
+// ---------- give a card ----------
+var curCard = null, qrScanner = null, camOn = false;
+async function lookCard(raw) {
+  var code = clean(raw); if (!code) return;
+  msg("a-msg", ""); $("a2").classList.add("hidden"); curCard = null;
+  var r = await HDYC.sb.rpc("lookup_card", { p_code: code });
+  var d = r.data;
+  if (r.error || !d || d.error) return msg("a-info", '<div class="warnbox">Card not found. Check the code and try again.</div>');
+  curCard = d;
+  var who = d.person ? "<br>Linked to <b>" + E(d.person.full_name) + "</b> · " + E(d.person.reg_number) + " · " + E(d.person.role || "") : "";
+  if (d.status === "Blank") {
+    msg("a-info", '<div class="okbox"><b>' + E(d.card_code) + "</b> · " + E(d.category) + ' · <span class="badge ok">Blank, ready to give</span></div>');
+    $("a2").classList.remove("hidden"); $("a-q").focus();
+  } else {
+    msg("a-info", '<div class="warnbox"><b>' + E(d.card_code) + "</b> · " + E(d.category) + " · status <b>" + E(d.status) + "</b>." + who + "<br>This card cannot be given again.</div>");
+  }
+}
+$("a-look").onclick = function () { lookCard($("a-card").value); };
+$("a-card").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); lookCard($("a-card").value); } });
+$("a-cam").onclick = async function () {
+  if (camOn) { try { await qrScanner.stop(); qrScanner.clear(); } catch (e) {} camOn = false; $("a-reader").classList.add("hidden"); return; }
+  $("a-reader").classList.remove("hidden"); qrScanner = new Html5Qrcode("a-reader");
+  try {
+    await qrScanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 220, height: 220 } }, async function (t) {
+      try { await qrScanner.stop(); qrScanner.clear(); } catch (e) {} camOn = false; $("a-reader").classList.add("hidden");
+      $("a-card").value = clean(t); lookCard(t);
+    }, function () {});
+    camOn = true;
+  } catch (err) { $("a-reader").classList.add("hidden"); alert("Could not start the camera. Allow camera permission."); }
+};
+
+var tmr;
+$("a-q").oninput = function () {
+  clearTimeout(tmr);
+  tmr = setTimeout(async function () {
+    var q = $("a-q").value.trim();
+    if (q.length < 2) return msg("a-res", "");
+    var r = await HDYC.sb.rpc("badge_search", { p_q: q });
+    var list = r.data || [];
+    if (!list.length) return msg("a-res", '<p class="small muted">No matches.</p>');
+    msg("a-res", list.slice(0, 30).map(function (x) {
+      var cat = catOf(x.role), paid = x.payment_status === "Paid", ok = curCard && cat === curCard.category;
+      return '<div class="mrow"><div><b>' + E(x.full_name) + '</b> <span class="small muted">' + E(x.reg_number) + " · " + E(x.parish || "") + "</span><br>"
+        + '<span class="badge ' + (paid ? "ok" : "bad") + '">' + (paid ? "Paid" : "Unpaid") + "</span> "
+        + '<span class="badge ' + (ok ? "ok" : "warn") + '">' + E(cat) + "</span></div>"
+        + '<button class="sbtn g" data-link="' + E(x.reg_number) + '" data-paid="' + (paid ? 1 : 0) + '">Give card</button></div>';
+    }).join(""));
+  }, 300);
+};
+$("a-res").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-link]"); if (!b || !curCard) return;
+  if (b.dataset.paid !== "1" && !confirm("This person has not fully paid yet. Give the card anyway?")) return;
+  doLink(b.dataset.link, false, null);
+});
+async function doLink(reg, override, reason) {
+  var r = await HDYC.sb.rpc("link_card", { p_card: curCard.card_code, p_reg: reg, p_override: !!override, p_replace_reason: reason || null });
+  var d = r.data;
+  if (r.error || !d) return msg("a-msg", '<div class="warnbox">Error: ' + E((r.error && r.error.message) || "unknown") + "</div>");
+  if (d.error === "category_mismatch") {
+    if (confirm("This is a " + d.card + " card but the person is registered as " + d.person + ". Give it anyway?")) return doLink(reg, true, reason);
+    return;
+  }
+  if (d.error === "person_has_card") {
+    var why = prompt("This person already has card " + d.card_code + ".\nReason for a new card? (Lost / Damaged / Name correction)");
+    if (why && why.trim()) return doLink(reg, override, why.trim());
+    return;
+  }
+  if (d.error) {
+    var m = { card_used: "That card is already used.", person_not_found: "Person not found.", card_not_found: "Card not found." };
+    return msg("a-msg", '<div class="warnbox">' + E(m[d.error] || d.error) + "</div>");
+  }
+  msg("a-msg", '<div class="okbox">✔ Card <b>' + E(d.card_code) + "</b> is now <b>" + E(d.full_name) + "</b> (" + E(d.category) + "). Write the name on the card."
+    + (d.unpaid ? "<br><b>Not fully paid:</b> send them to the Treasurer." : "") + "</div>");
+  curCard = null; $("a-card").value = ""; msg("a-info", ""); $("a2").classList.add("hidden"); $("a-q").value = ""; msg("a-res", ""); $("a-card").focus();
+}
+
+// ---------- lost card ----------
+$("l-go").onclick = async function () {
+  var code = clean($("l-code").value); if (!code) return;
+  if (!confirm("Cancel this card (" + code + ")? Its QR will stop working.")) return;
+  var r = await HDYC.sb.rpc("void_card", { p_code: code, p_reason: $("l-why").value });
+  var d = r.data;
+  if (r.error || !d || d.error) return msg("l-msg", '<span style="color:var(--bad)">' + E((d && d.error === "card_not_found") ? "No active card found for that code." : (d && d.error) || (r.error && r.error.message) || "Error") + "</span>");
+  msg("l-msg", '<span style="color:var(--ok)">✔ Card ' + E(d.card_code) + " cancelled. You can now give the person a new card.</span>"); $("l-code").value = "";
+};
+
+// ---------- stock & batches ----------
+async function loadStock() {
+  var rows = [], from = 0;
+  for (;;) {
+    var r = await HDYC.sb.from("cards").select("category,status,batch,created_at").range(from, from + 999);
+    if (r.error) return msg("s-out", '<div class="warnbox">' + E(r.error.message) + "</div>");
+    rows = rows.concat(r.data || []); if (!r.data || r.data.length < 1000) break; from += 1000;
+  }
+  var cats = Object.keys(CATS), sts = ["Blank", "Active", "Lost", "Void"], m = {}, bt = {};
+  rows.forEach(function (x) {
+    var k = x.category + "|" + x.status; m[k] = (m[k] || 0) + 1;
+    var b = bt[x.batch] = bt[x.batch] || { batch: x.batch, category: x.category, total: 0, Blank: 0, Active: 0, Lost: 0, Void: 0, at: x.created_at };
+    b.total++; b[x.status]++;
+  });
+  var grand = rows.length;
+  var html = '<table class="t"><thead><tr><th>Category</th>' + sts.map(function (x) { return "<th>" + x + "</th>"; }).join("") + "<th>Total</th></tr></thead><tbody>"
+    + cats.map(function (c) {
+      var t = 0, cells = sts.map(function (x) { var n = m[c + "|" + x] || 0; t += n; return "<td>" + n + "</td>"; }).join("");
+      return "<tr><td><b>" + E(CATS[c].label) + "</b></td>" + cells + "<td><b>" + t + "</b></td></tr>";
+    }).join("") + "<tr><td><b>ALL</b></td><td></td><td></td><td></td><td></td><td><b>" + grand + "</b></td></tr></tbody></table>"
+    + '<p class="small muted" style="margin:8px 0 14px">Blank = made but not given. Active = given to a person. Lost/Void = cancelled.</p>';
+  var list = Object.keys(bt).map(function (k) { return bt[k]; }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+  html += "<h4 style=\"margin:0 0 6px\">Batches</h4>" + (list.length ? list.map(function (b) {
+    var del = role === "Admin" && b.Blank > 0 ? '<button class="sbtn r" data-del="' + E(b.batch) + '" data-n="' + b.Blank + '">Delete ' + b.Blank + " blank</button>" : "";
+    return '<div class="mrow"><div><b>' + E(b.batch) + '</b> <span class="small muted">' + E(b.category) + " · " + new Date(b.at).toLocaleDateString("en-GB") + "</span><br>"
+      + '<span class="small">' + b.total + " cards: " + b.Blank + " blank, " + b.Active + " given, " + (b.Lost + b.Void) + " cancelled</span></div>" + del + "</div>";
+  }).join("") : '<p class="small muted">No batches yet.</p>');
+  msg("s-out", html);
+}
+$("s-out").addEventListener("click", async function (e) {
+  var b = e.target.closest("[data-del]"); if (!b) return;
+  if (!confirm("Delete the " + b.dataset.n + " BLANK cards of batch " + b.dataset.del + "?\n\nOnly do this if they were never handed out and any printed copies are thrown away. Cards already given to people are never deleted. Card numbers may be used again by the next batch.")) return;
+  b.disabled = true;
+  var r = await HDYC.sb.rpc("delete_card_batch", { p_batch: b.dataset.del });
+  if (r.error || !r.data || r.data.error) { b.disabled = false; return alert("Could not delete: " + ((r.error && r.error.message) || (r.data && r.data.error))); }
+  HDYC.toast("Deleted " + r.data.deleted + " blank cards" + (r.data.kept ? " (kept " + r.data.kept + " given or cancelled)" : ""), "ok");
+  loadStock();
+});
+})();
+</script>
+</body>
+</html>

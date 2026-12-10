@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parish Payment Desk · HDYC 2027</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1f3a">
+<style>
+.hidden{display:none!important}
+.sbtn{padding:8px 14px;border:0;border-radius:8px;font-weight:700;font-size:.85rem;cursor:pointer;background:var(--navy);color:#fff;text-decoration:none;display:inline-block}
+.sbtn.g{background:var(--ok)}.sbtn.y{background:var(--gold);color:var(--navy)}.sbtn.r{background:var(--bad)}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.prow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:8px;cursor:pointer}
+.prow:hover{border-color:var(--gold)}
+.prow b{color:var(--navy)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.chips span{background:#f5f7fb;border-radius:999px;padding:6px 12px;font-size:.82rem;font-weight:600;color:var(--navy)}
+.pl{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.pl input{width:22px;height:22px;flex:none}
+.pl .nm{flex:1;min-width:0}.pl .nm b{display:block}
+.bar{position:sticky;bottom:0;background:var(--navy);color:#fff;border-radius:12px;padding:12px 14px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.bar b{color:var(--gold-2);font-size:1.1rem}
+.okbox{background:#e8f6ee;border:1px solid #b5e0c6;color:#14532d;border-radius:10px;padding:12px;margin-top:10px}
+.warnbox{background:#fff7de;border:1px solid #f1d58b;color:#7a5c00;border-radius:10px;padding:10px;margin-top:8px;font-size:.9rem}
+.errbox{background:#fdecea;border:1px solid #f5b5ae;color:#8a1c12;border-radius:10px;padding:10px;margin-top:8px;font-size:.9rem}
+.g2{display:grid;grid-template-columns:1fr;gap:10px}@media(min-width:600px){.g2{grid-template-columns:1fr 1fr}}
+#printbox{display:none}
+.rc{max-width:640px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:#000;border:2px solid #0b1f3a;padding:16px}
+.rc h2{margin:0;text-align:center;font-size:15pt}.rc .sub{text-align:center;font-size:8.5pt;color:#444;margin-bottom:8px}
+.rc table{width:100%;border-collapse:collapse;margin-top:6px;font-size:9.5pt}.rc td,.rc th{padding:4px 5px;border-bottom:1px solid #ccc;text-align:left}.rc th{background:#eee}
+.rc .amt{font-size:15pt;font-weight:bold;text-align:center;margin:8px 0;padding:6px;border:1px dashed #0b1f3a}
+.rc .sig{display:flex;justify-content:space-between;margin-top:30px;font-size:9pt}.rc .sig div{border-top:1px solid #000;width:44%;padding-top:4px;text-align:center}
+@media print{
+  body.pr>*{display:none!important}
+  body.pr>#printbox{display:block!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  @page{size:A4;margin:12mm}
+}
+</style>
+</head>
+<body data-page="desk">
+<header id="site-header"></header>
+<main class="section"><div class="container" style="max-width:760px">
+
+  <div class="top">
+    <div><h1 style="margin:0">Parish payment desk</h1><div class="small muted" id="who">Loading…</div></div>
+    <div><a class="sbtn y" href="/treasury.html">← Treasury</a> <a class="sbtn" href="/cards.html">🪪 Cards</a></div>
+  </div>
+
+  <!-- PARISH LIST -->
+  <div id="v-list">
+    <div class="card" style="margin-top:14px">
+      <input id="p-q" placeholder="Search a parish…">
+      <div class="chips" id="p-sum"></div>
+      <div id="p-list"><p class="muted small">Loading parishes…</p></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3 style="margin-top:0">Recent receipts</h3>
+      <div id="rc-list" class="small muted">Loading…</div>
+    </div>
+  </div>
+
+  <!-- ONE PARISH -->
+  <div id="v-parish" class="hidden">
+    <div class="card" style="margin-top:14px">
+      <button class="sbtn" id="back" type="button">← All parishes</button>
+      <h2 id="pp-name" style="margin:10px 0 0"></h2>
+      <div class="chips" id="pp-sum"></div>
+      <div id="pp-contrib"></div>
+      <div class="g2">
+        <select id="f-group"></select>
+        <select id="f-show"><option value="unpaid">Show: owing money</option><option value="all">Show: everyone</option><option value="nocard">Show: paid, no card yet</option></select>
+      </div>
+      <div class="btn-row" style="justify-content:flex-start;margin-top:8px"><button class="sbtn" id="sel-all" type="button">Select all shown</button><button class="sbtn" id="sel-none" type="button">Clear</button></div>
+      <div id="pp-list" style="margin-top:6px"></div>
+    </div>
+
+    <div class="bar"><div><span class="small">Selected</span> <b id="sel-n">0</b> <span class="small">people · due</span> <b id="sel-due">UGX 0</b></div></div>
+
+    <div class="card" style="margin-top:12px">
+      <h3 style="margin-top:0">Record payment</h3>
+      <div class="g2">
+        <div class="field" style="margin:0"><label>Amount received (UGX)</label><input id="f-amt" type="number" inputmode="numeric" min="0"></div>
+        <div class="field" style="margin:0"><label>Method</label><select id="f-method"><option>Cash</option><option>MTN Mobile Money</option><option>Airtel Money</option><option>Bank deposit</option></select></div>
+        <div class="field" style="margin:0"><label>Reference (MoMo ID, slip no. or receipt book no.)</label><input id="f-ref"></div>
+        <div class="field" style="margin:0"><label>Note (optional)</label><input id="f-note" placeholder="e.g. paid by the parish chairperson"></div>
+      </div>
+      <div class="btn-row" style="justify-content:flex-start;margin-top:10px">
+        <button class="btn btn-gold" id="pay" type="button">✔ Record payment &amp; print receipt</button>
+        <button class="btn btn-ghost dark" id="assign" type="button">🪪 Give cards to selected</button>
+      </div>
+      <div id="msg"></div>
+    </div>
+  </div>
+</div></main>
+<footer id="site-footer"></footer>
+<div id="printbox"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/site.js"></script>
+<script>
+(async function () {
+"use strict";
+var $ = function (i) { return document.getElementById(i); };
+var E = HDYC.esc;
+if (!HDYC.sb) return alert("Not connected");
+var sess = await HDYC.sb.auth.getSession();
+if (!sess.data.session) { location.href = "/signin.html#team"; return; }
+var role = (await HDYC.sb.rpc("get_my_role")).data || "";
+if (role !== "Admin" && role !== "Treasurer") { alert("Only the Treasurer and Admin can use the payment desk."); location.href = "/dashboard.html"; return; }
+$("who").textContent = (sess.data.session.user.email || "") + " · " + role;
+
+function n(v) { return Number(v || 0).toLocaleString("en-UG"); }
+function msg(html) { $("msg").innerHTML = html; }
+function printHTML(html) {
+  $("printbox").innerHTML = html; document.body.classList.add("pr");
+  setTimeout(function () { window.print(); setTimeout(function () { document.body.classList.remove("pr"); $("printbox").innerHTML = ""; }, 600); }, 150);
+}
+function dstr(v) { return new Date(v).toLocaleString("en-GB", { timeZone: "Africa/Kampala", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
+
+// ---------- parish list ----------
+var PARISHES = [], DATA = null, CUR = "", SEL = {};
+async function loadParishes() {
+  var r = await HDYC.sb.rpc("desk_parishes");
+  if (r.error) { $("p-list").innerHTML = '<div class="errbox">' + E(r.error.message) + "</div>"; return; }
+  PARISHES = r.data || [];
+  var out = PARISHES.reduce(function (s, x) { return s + Number(x.outstanding || 0); }, 0), ppl = PARISHES.reduce(function (s, x) { return s + Number(x.people || 0); }, 0);
+  $("p-sum").innerHTML = "<span>" + PARISHES.length + " parishes</span><span>" + n(ppl) + " people</span><span>Still owed: UGX " + n(out) + "</span>";
+  drawParishes();
+}
+function drawParishes() {
+  var q = $("p-q").value.trim().toLowerCase();
+  var list = PARISHES.filter(function (x) { return !q || String(x.parish).toLowerCase().indexOf(q) > -1; });
+  $("p-list").innerHTML = list.map(function (x) {
+    return '<div class="prow" data-p="' + E(x.parish) + '"><div><b>' + E(x.parish) + '</b><div class="small muted">' + x.paid_people + " of " + x.people + " paid</div></div><div style=\"text-align:right\">"
+      + (Number(x.outstanding) > 0 ? '<span class="badge bad">UGX ' + n(x.outstanding) + " due</span>" : '<span class="badge ok">All paid</span>') + "</div></div>";
+  }).join("") || '<p class="muted small">No parish matches.</p>';
+}
+$("p-q").oninput = drawParishes;
+$("p-list").addEventListener("click", function (e) { var r = e.target.closest("[data-p]"); if (r) openParish(r.dataset.p); });
+
+async function loadReceipts() {
+  var r = await HDYC.sb.from("desk_receipts").select("*").order("created_at", { ascending: false }).limit(30);
+  window.RECEIPTS = r.data || [];
+  $("rc-list").innerHTML = window.RECEIPTS.length ? window.RECEIPTS.map(function (x, i) {
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)"><div><b>' + E(x.receipt_no || "") + "</b> · UGX " + n(x.total)
+      + '<br><span class="small muted">' + E(x.parish || "") + " · " + E(x.method || "") + " · " + E(dstr(x.created_at)) + '</span></div><button class="sbtn" data-rp="' + i + '">Reprint</button></div>';
+  }).join("") : "No receipts yet.";
+}
+$("rc-list").addEventListener("click", function (e) { var b = e.target.closest("[data-rp]"); if (b) printHTML(receiptHTML(window.RECEIPTS[+b.dataset.rp])); });
+
+// ---------- one parish ----------
+async function openParish(name) {
+  CUR = name; SEL = {}; msg("");
+  $("v-list").classList.add("hidden"); $("v-parish").classList.remove("hidden"); $("pp-name").textContent = name; $("pp-list").innerHTML = '<p class="muted small">Loading…</p>';
+  var r = await HDYC.sb.rpc("desk_parish", { p_parish: name });
+  if (r.error || !r.data) { $("pp-list").innerHTML = '<div class="errbox">' + E((r.error && r.error.message) || "Could not load") + "</div>"; return; }
+  DATA = r.data;
+  var opts = '<option value="all">All groups and individuals</option><option value="ind">Individuals only</option>';
+  DATA.groups.forEach(function (g, i) { opts += '<option value="g' + i + '">' + E(g.name || g.group_ref || ("Group " + (i + 1))) + "</option>"; });
+  $("f-group").innerHTML = opts; $("f-show").value = "unpaid";
+  drawPeople();
+  loadContribution(name);
+}
+async function loadContribution(name) {
+  $("pp-contrib").innerHTML = "";
+  var r = await HDYC.sb.from("parish_contribution_status").select("*").ilike("parish", name).limit(1);
+  var x = r.data && r.data[0]; if (r.error || !x) return;
+  var bal = Number(x.balance || 0);
+  $("pp-contrib").innerHTML = '<div class="' + (bal <= 0 ? "okbox" : "warnbox") + '">⛪ <b>Parish contribution</b> (a separate account from the UGX fees below): due UGX ' + n(x.due) + " · paid UGX " + n(x.paid) + " · balance UGX " + n(bal) + " · " + E(x.status || "") + '. <span class="small">Record it in the Command Center, Parish tab.</span></div>';
+}
+function groupIndexOf(p) {
+  for (var i = 0; i < DATA.groups.length; i++) {
+    var g = DATA.groups[i];
+    if ((p.group_ref && g.group_ref && String(g.group_ref) === String(p.group_ref)) || (p.group_id && g.id != null && String(g.id) === String(p.group_id))) return i;
+  }
+  return -1;
+}
+function shown() {
+  var gv = $("f-group").value, sv = $("f-show").value;
+  return DATA.people.filter(function (p) {
+    var gi = groupIndexOf(p);
+    if (gv === "ind" && gi !== -1) return false;
+    if (gv.charAt(0) === "g" && gi !== +gv.slice(1)) return false;
+    if (sv === "unpaid" && !(p.balance > 0)) return false;
+    if (sv === "nocard" && (p.balance > 0 || p.card_code)) return false;
+    return true;
+  });
+}
+function drawPeople() {
+  var all = DATA.people, paid = all.filter(function (p) { return !(p.balance > 0); }).length, due = all.reduce(function (s, p) { return s + p.balance; }, 0);
+  $("pp-sum").innerHTML = "<span>" + all.length + " people</span><span>" + paid + " paid</span><span>UGX " + n(due) + " due</span><span>" + all.filter(function (p) { return p.card_code; }).length + " have cards</span>";
+  var list = shown();
+  $("pp-list").innerHTML = list.map(function (p) {
+    var gi = groupIndexOf(p), g = gi > -1 ? (DATA.groups[gi].name || "Group") : "Individual";
+    return '<label class="pl"><input type="checkbox" data-r="' + E(p.reg_number) + '"' + (SEL[p.reg_number] ? " checked" : "") + '><div class="nm"><b>' + E(p.full_name) + '</b><span class="small muted">' + E(p.reg_number) + " · " + E(g) + " · " + E(p.role || "") + "</span></div>"
+      + '<div style="text-align:right">' + (p.balance > 0 ? '<span class="badge bad">UGX ' + n(p.balance) + "</span>" : '<span class="badge ok">Paid</span>') + (p.card_code ? '<div class="small muted">' + E(p.card_code) + "</div>" : "") + "</div></label>";
+  }).join("") || '<p class="muted small">Nobody to show with this filter.</p>';
+  updateSel();
+}
+function updateSel() {
+  var regs = Object.keys(SEL).filter(function (k) { return SEL[k]; });
+  var due = 0; DATA.people.forEach(function (p) { if (SEL[p.reg_number]) due += p.balance; });
+  $("sel-n").textContent = regs.length; $("sel-due").textContent = "UGX " + n(due);
+  $("f-amt").value = due || "";
+}
+$("pp-list").addEventListener("change", function (e) { var c = e.target; if (c.dataset && c.dataset.r) { SEL[c.dataset.r] = c.checked; updateSel(); } });
+$("f-group").onchange = $("f-show").onchange = drawPeople;
+$("sel-all").onclick = function () { shown().forEach(function (p) { SEL[p.reg_number] = true; }); drawPeople(); };
+$("sel-none").onclick = function () { SEL = {}; drawPeople(); };
+$("back").onclick = function () { $("v-parish").classList.add("hidden"); $("v-list").classList.remove("hidden"); loadParishes(); loadReceipts(); };
+
+// ---------- receipt ----------
+function receiptHTML(x) {
+  var lines = (x.lines || []).map(function (l, i) { return "<tr><td>" + (i + 1) + "</td><td>" + E(l.full_name) + "</td><td>" + E(l.reg_number) + "</td><td>UGX " + n(l.amount) + "</td></tr>"; }).join("");
+  return '<div class="rc"><h2>Hoima Catholic Diocese</h2><div class="sub">Diocesan Youth Conference 2027 · Mpasaana Parish, Kibaale Vicariate</div>'
+    + '<div style="text-align:center;font-weight:bold;letter-spacing:1px">OFFICIAL RECEIPT</div><div class="amt">UGX ' + n(x.total) + "</div>"
+    + "<table><tr><td>Receipt no.</td><td><b>" + E(x.receipt_no || "") + "</b></td></tr><tr><td>Date</td><td>" + E(dstr(x.created_at || new Date())) + "</td></tr>"
+    + "<tr><td>Received from</td><td>" + E(x.parish || "") + "</td></tr><tr><td>Method</td><td>" + E(x.method || "") + "</td></tr><tr><td>Reference</td><td>" + E(x.reference || "") + "</td></tr>"
+    + "<tr><td>For</td><td>Registration fees (" + (x.lines || []).length + " people)</td></tr></table>"
+    + '<table><tr><th>#</th><th>Name</th><th>Reg. no.</th><th>Amount</th></tr>' + lines + "</table>"
+    + '<div class="sig"><div>Received by (Treasurer)</div><div>Paid by (name &amp; signature)</div></div>'
+    + '<p style="font-size:8pt;color:#555;text-align:center;margin-top:10px">Thank you. Keep this receipt for your records.</p></div>';
+}
+
+// ---------- pay ----------
+$("pay").onclick = async function () {
+  var regs = Object.keys(SEL).filter(function (k) { return SEL[k]; });
+  var owing = DATA.people.filter(function (p) { return SEL[p.reg_number] && p.balance > 0; });
+  if (!owing.length) return msg('<div class="warnbox">Select at least one person who owes money.</div>');
+  var due = owing.reduce(function (s, p) { return s + p.balance; }, 0), got = Number($("f-amt").value || 0);
+  if (got !== due) return msg('<div class="errbox">Amount received (UGX ' + n(got) + ") does not match what the selected people owe (UGX " + n(due) + "). Change the selection, or collect the right amount.</div>");
+  var method = $("f-method").value, ref = $("f-ref").value.trim();
+  if (method !== "Cash" && !ref) return msg('<div class="errbox">Enter the reference (MoMo transaction ID or bank slip number).</div>');
+  if (!confirm("Record UGX " + n(due) + " (" + method + ") for " + owing.length + " people from " + CUR + "?")) return;
+  this.disabled = true; msg('<p class="small muted">Recording…</p>');
+  var r = await HDYC.sb.rpc("desk_record_payment", { p_regs: owing.map(function (p) { return p.reg_number; }), p_method: method, p_reference: ref || null, p_note: $("f-note").value.trim() || null, p_expected: due });
+  this.disabled = false;
+  var d = r.data;
+  if (r.error || !d || d.error) {
+    var m = { amount_mismatch: "The amounts changed (server says UGX " + n(d && d.expected) + "). Reload the parish and try again.", nothing_due: "Nobody selected owes anything.", method_required: "Choose a method." };
+    return msg('<div class="errbox">' + E((d && m[d.error]) || (r.error && r.error.message) || (d && d.error) || "Error") + "</div>");
+  }
+  msg('<div class="okbox">✔ Recorded <b>UGX ' + n(d.total) + "</b> for " + d.count + " people. Receipt <b>" + E(d.receipt_no) + "</b>. Now give them cards with the button above.</div>");
+  d.parish = CUR; d.method = method; d.reference = ref; d.created_at = new Date().toISOString();
+  printHTML(receiptHTML(d));
+  var keep = {}; owing.forEach(function (p) { keep[p.reg_number] = true; });
+  var r2 = await HDYC.sb.rpc("desk_parish", { p_parish: CUR }); if (r2.data) DATA = r2.data;
+  SEL = keep; drawPeople();
+};
+
+// ---------- give cards (bulk) ----------
+$("assign").onclick = async function () {
+  var regs = Object.keys(SEL).filter(function (k) { return SEL[k]; });
+  if (!regs.length) return msg('<div class="warnbox">Select the people who should get cards.</div>');
+  var unpaid = DATA.people.filter(function (p) { return SEL[p.reg_number] && p.balance > 0; }).length;
+  if (unpaid && !confirm(unpaid + " of the selected people have not fully paid. Give them cards anyway?")) return;
+  this.disabled = true; msg('<p class="small muted">Assigning cards…</p>');
+  var r = await HDYC.sb.rpc("assign_cards_bulk", { p_regs: regs });
+  this.disabled = false;
+  var d = r.data;
+  if (r.error || !d || d.error) {
+    var t = d && d.error === "not_enough_cards" ? "Not enough blank cards: " + E(d.detail) : E((r.error && r.error.message) || (d && d.error) || "Error");
+    return msg('<div class="errbox">' + t + "</div>");
+  }
+  var a = d.assigned || [];
+  if (!a.length) return msg('<div class="warnbox">Everyone selected already has a card (' + d.skipped_already_have_card + ").</div>");
+  var by = {}; a.forEach(function (x) { (by[x.category] = by[x.category] || []).push(x.card_code); });
+  var ranges = Object.keys(by).map(function (c) { var l = by[c].sort(); return "<b>" + E(c) + "</b>: " + E(l[0]) + (l.length > 1 ? " to " + E(l[l.length - 1]) : "") + " (" + l.length + " cards)"; }).join("<br>");
+  msg('<div class="okbox">✔ ' + a.length + " cards assigned" + (d.skipped_already_have_card ? " (" + d.skipped_already_have_card + " already had one)" : "") + ".<br>" + ranges
+    + '<div class="btn-row" style="justify-content:flex-start;margin-top:10px"><button class="sbtn" id="slip" type="button">🖨️ Print packet slip</button></div></div>');
+  var rows = a.slice().sort(function (x, y) { return x.card_code < y.card_code ? -1 : 1; }).map(function (x, i) { return "<tr><td>" + (i + 1) + "</td><td>" + E(x.card_code) + "</td><td>" + E(x.full_name) + "</td><td>" + E(x.reg_number) + "</td><td>" + E(x.category) + "</td></tr>"; }).join("");
+  $("slip").onclick = function () {
+    printHTML('<div class="rc"><h2>Card packet · ' + E(CUR) + '</h2><div class="sub">' + E(dstr(new Date())) + " · " + a.length + " cards</div><p style=\"font-size:9pt\">" + ranges
+      + "</p><table><tr><th>#</th><th>Card</th><th>Name (write on the card)</th><th>Reg. no.</th><th>Type</th></tr>" + rows + '</table><div class="sig"><div>Prepared by</div><div>Received by (group leader)</div></div></div>');
+  };
+  var r2 = await HDYC.sb.rpc("desk_parish", { p_parish: CUR }); if (r2.data) DATA = r2.data; drawPeople();
+};
+
+loadParishes(); loadReceipts();
+})();
+</script>
+</body>
+</html>

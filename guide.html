@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pilgrim Guide · HDYC 2027</title>
+<meta name="theme-color" content="#0b1f3a">
+<style>
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;margin:0 0 6px}
+.chips a{flex:0 0 auto;padding:7px 13px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--navy);font-weight:600;font-size:.84rem;text-decoration:none}
+.gs{margin-top:16px;scroll-margin-top:76px}
+.gs h2{display:flex;align-items:center;gap:8px;font-size:1.25rem}
+.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.steps li:last-child{border-bottom:0}
+.steps li:before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;font-size:.82rem;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.day{display:grid;grid-template-columns:92px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+.day:last-child{border-bottom:0}.day b{color:var(--navy);font-size:.85rem}
+.pack{display:grid;gap:4px}
+@media(min-width:700px){.pack{grid-template-columns:1fr 1fr;column-gap:20px}}
+.pack label{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font-size:.93rem}
+.pack input{width:20px;height:20px;margin:1px 0 0;flex:none}
+.pack input:checked+span{text-decoration:line-through;color:var(--muted)}
+.bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin:8px 0 12px}.bar div{height:100%;background:var(--gold);transition:width .25s}
+@media print{.chips,.noprint{display:none!important}.card{box-shadow:none;break-inside:avoid}}
+</style>
+</head>
+<body data-page="guide">
+<header id="site-header"></header>
+<main class="section"><div class="container" style="max-width:780px">
+  <p class="center small" style="color:var(--gold);font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin:0">Pilgrim guide</p>
+  <h1 class="center">Your week at DYC 2027</h1>
+  <p class="center muted" id="g-sub">5–9 January 2027 · Mpasaana Parish, Kibaale Vicariate</p>
+
+  <div class="chips noprint">
+    <a href="#before">Before you come</a><a href="#arrival">Arrival day</a><a href="#day">A typical day</a><a href="#pass">Your pass</a><a href="#bring">What to bring</a><a href="#stay">Getting there &amp; stay</a><a href="#help">Help &amp; safety</a><a href="#parents">Parents &amp; guardians</a>
+  </div>
+
+  <section class="card gs" id="before"><h2>✅ Before you come</h2>
+    <p class="muted small">Three things to finish before Tuesday 5 January.</p>
+    <ol class="steps">
+      <li><div><b>Register.</b> Yourself, or as a group (a parish or youth group; the leader registers everyone). You receive a registration number such as HDYC27-I-0001. <a href="/register.html">Register</a></div></li>
+      <li><div><b>Pay your fee.</b> <span id="g-fee">UGX 10,000</span> per participant by Mobile Money to the Treasurer. Then submit your transaction ID in My Portal. We never ask for your PIN. <a href="/donate.html">Payment numbers</a></div></li>
+      <li><div><b>Open your portal and install the app.</b> Your QR pass, lodging, programme and announcements are there. <a href="#" id="g-inst">Install the app</a></div></li>
+    </ol>
+  </section>
+
+  <section class="card gs" id="arrival"><h2>🚪 Arrival day · Tue 5 January</h2>
+    <p class="muted small">Arrival runs from 8:00 AM to 5:00 PM. The Opening Holy Mass is at 6:00 PM.</p>
+    <ol class="steps">
+      <li><div>Come to reception with your group or on your own. Keep your registration number and phone ready.</div></li>
+      <li><div>Show your <b>QR pass</b> (on your phone or printed) for verification and registration.</div></li>
+      <li><div>Receive your place to sleep. It also appears under <b>Accommodation</b> in <a href="/signin.html">My Portal</a>.</div></li>
+      <li><div>Attend the orientation, then the Opening Holy Mass at 6:00 PM.</div></li>
+    </ol>
+    <div id="g-d1"></div>
+  </section>
+
+  <section class="card gs" id="day"><h2>🕒 A typical day</h2>
+    <p class="muted small">Example from the live programme (Thursday). Times can shift, so check the <a href="/programme.html">full programme</a>.</p>
+    <div id="g-typ"><p class="muted small">Loading…</p></div>
+    <p class="small" style="margin:10px 0 0"><b>Saturday 9 January:</b> closing programme, then departure from about 4:30 PM.</p>
+  </section>
+
+  <section class="card gs" id="pass"><h2>🎟️ Your pass, meals and lodging</h2>
+    <div class="grid c2">
+      <div><b>QR pass</b><p class="small muted">It is scanned at the gate and for meals. Keep it on your phone (screenshot it) or download it from your portal.</p></div>
+      <div><b>Meals</b><p class="small muted">Breakfast, lunch, supper and tea breaks are part of the daily programme. Times show in your portal.</p></div>
+      <div><b>Lodging</b><p class="small muted">The Secretariat assigns hostels and rooms. Yours shows under “Accommodation” in My Portal.</p></div>
+      <div><b>Not showing Paid?</b><p class="small muted">The treasurer confirms payments by hand. Make sure your transaction ID was submitted, then contact the team.</p></div>
+    </div>
+    <div class="btn-row noprint" style="justify-content:flex-start;margin-top:10px"><a class="btn btn-gold" href="/signin.html">Open My Portal</a></div>
+  </section>
+
+  <section class="card gs" id="bring"><h2>🎒 What to bring</h2>
+    <p class="muted small">Tick as you pack. Your ticks stay saved on this phone.</p>
+    <div class="bar"><div id="p-bar" style="width:0"></div></div>
+    <p class="small" id="p-txt" style="margin:-4px 0 10px"></p>
+    <div class="pack" id="pack"></div>
+    <div class="btn-row noprint" style="justify-content:flex-start;margin-top:12px"><button class="btn btn-navy" id="p-print" type="button">🖨️ Print this guide</button><button class="btn btn-ghost dark" id="p-clear" type="button">Clear the ticks</button></div>
+  </section>
+
+  <section class="card gs" id="stay"><h2>📍 Getting there &amp; where you stay</h2>
+    <p><b>Venue:</b> Mpasaana Parish, Kibaale Vicariate, Hoima Catholic Diocese. <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Mpasaana+Parish+Kibaale+Uganda">Open in Google Maps</a></p>
+    <p>Travel is coordinated through parish youth leaders. Confirm your transport with your leader and join the WhatsApp group for updates.</p>
+    <p class="small muted" style="margin:0">Ask your parish youth leader whether you should bring bedding.</p>
+  </section>
+
+  <section class="card gs" id="help"><h2>🆘 Help &amp; safety</h2>
+    <p>Welfare, security and protocol teams serve every day of the programme, with medical teams and trained youth ushers on site. If anything worries you, tell a chaplain, a youth leader or any contact below.</p>
+    <div class="btn-row" id="g-cts" style="justify-content:flex-start"></div>
+    <div class="alert info" style="margin-top:12px">Tell us about any special diet, medicine or access need when you register, or call the numbers above before you travel.</div>
+  </section>
+
+  <section class="card gs" id="parents"><h2>👨‍👩‍👧 For parents &amp; guardians</h2>
+    <p>DYC 2027 follows the <b>Uganda Episcopal Conference Child and Vulnerable Adult Protection Policy</b>. Every young person is to be cared for and protected.</p>
+    <ul style="padding-left:20px;line-height:1.7">
+      <li>Young Catholics aged 10 to 40 may attend. Participants under 18 should come with a parent’s or guardian’s knowledge.</li>
+      <li>Each participant has a personal registration number and QR pass, checked at the gate and at meals.</li>
+      <li>Accommodation is arranged by the Secretariat, one place for the week. It shows in the participant’s portal.</li>
+      <li>A group leader registers and pays for the group, and is the first person to contact about a young person in that group.</li>
+      <li>Medical teams, first responders and trained ushers are on site throughout the conference.</li>
+      <li>Fee: <span id="g-fee2">UGX 10,000</span> per participant. Pay only to the Treasurer’s numbers listed on the <a href="/donate.html">Donate page</a>.</li>
+      <li>For anything else, call the conference contacts above or read the <a href="/privacy.html">Privacy Policy</a>.</li>
+    </ul>
+  </section>
+</div></main>
+<footer id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/site.js"></script>
+<script>
+(function(){
+"use strict";
+var $ = function(i){return document.getElementById(i);};
+var E = HDYC.esc;
+var ITEMS = [
+ ["Your pass on your phone (screenshot it) or printed",1],
+ ["Your registration number and the phone number you registered with",1],
+ ["Bible, rosary and a notebook with a pen",0],
+ ["Comfortable clothes for active days, decent clothes for Mass",0],
+ ["Bedding: confirm with your parish youth leader first",0],
+ ["Toiletries, towel and slippers",0],
+ ["Water bottle",0],
+ ["Phone charger or power bank",0],
+ ["Sweater or raincoat for the evenings",0],
+ ["Sportswear, if you will join sports",0],
+ ["Any medicine you take, with its prescription",0],
+ ["A little pocket money",0]
+];
+var KEY = "hdyc_pack_v1", saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { saved = {}; }
+function persist(){ try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} }
+function progress(){
+  var n = 0; ITEMS.forEach(function(x,i){ if (saved[i]) n++; });
+  $("p-bar").style.width = Math.round(n/ITEMS.length*100) + "%";
+  $("p-txt").textContent = n + " of " + ITEMS.length + " packed";
+}
+function drawPack(){
+  $("pack").innerHTML = ITEMS.map(function(x,i){
+    return '<label><input type="checkbox" data-i="'+i+'"'+(saved[i]?' checked':'')+'><span>'+E(x[0])+'</span></label>';
+  }).join("");
+  progress();
+}
+$("pack").addEventListener("change", function(e){
+  var c = e.target; if (!c.dataset || c.dataset.i === undefined) return;
+  saved[c.dataset.i] = c.checked ? 1 : 0; persist(); progress();
+});
+$("p-clear").onclick = function(){ saved = {}; persist(); drawPack(); };
+$("p-print").onclick = function(){ window.print(); };
+drawPack();
+
+$("g-cts").innerHTML = HDYC.contacts.map(function(c){ return '<a class="btn btn-ghost dark" href="tel:'+c[1]+'">📞 '+E(c[0])+' '+E(c[1])+'</a>'; }).join("");
+$("g-inst").addEventListener("click", function(e){ e.preventDefault(); HDYC.install(); });
+
+HDYC.getSettings().then(function(s){
+  $("g-fee").textContent = HDYC.fmtUGX(s.fee); $("g-fee2").textContent = HDYC.fmtUGX(s.fee);
+  $("g-sub").textContent = HDYC.fmtDates(s) + " · " + s.venue + ", " + s.vicariate;
+});
+
+function rows(list){ return list.map(function(x){ return '<div class="day"><b>'+E(x.start_time||"")+'</b><span>'+E(x.title)+'</span></div>'; }).join(""); }
+if (HDYC.sb) {
+  HDYC.sb.from("programme_items").select("*").order("day_no").order("sort").then(function(r){
+    if (r.error || !r.data) { $("g-typ").innerHTML = '<p class="muted small">Open the <a href="/programme.html">programme</a> for the day-by-day times.</p>'; return; }
+    var d3 = r.data.filter(function(x){ return x.day_no === 3; });
+    $("g-typ").innerHTML = d3.length ? rows(d3) : '<p class="muted small">Open the <a href="/programme.html">programme</a> for the day-by-day times.</p>';
+    var d1 = r.data.filter(function(x){ return x.day_no === 1; });
+    if (d1.length) $("g-d1").innerHTML = '<h3 style="margin:14px 0 4px;font-size:1rem">Today’s programme</h3>' + rows(d1);
+  });
+} else { $("g-typ").innerHTML = '<p class="muted small">Open the <a href="/programme.html">programme</a> for times.</p>'; }
+})();
+</script>
+</body>
+</html>

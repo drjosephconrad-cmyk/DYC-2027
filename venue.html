@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Venue &amp; Travel · HDYC 2027</title>
+<meta name="theme-color" content="#0b1f3a">
+</head>
+<body data-page="venue">
+<header id="site-header"></header>
+<section class="hero" style="padding:32px 0"><div class="container"><h1>Venue &amp; Travel</h1><p class="verse" style="margin:0">Mpasaana Parish, Kibaale Vicariate · 5–9 January 2027</p></div></section>
+<main class="section"><div class="container" style="max-width:780px">
+  <div class="card"><h2>📍 The venue</h2>
+    <p>The Hoima Diocesan Youth Conference 2027 is hosted by <b>Mpasaana Parish</b> in <b>Kibaale Vicariate</b>, Hoima Catholic Diocese, Uganda.</p>
+    <div class="btn-row" style="justify-content:flex-start"><a class="btn btn-navy" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Mpasaana+Parish+Kibaale+Uganda">Open in Google Maps</a></div>
+    <p class="small muted" style="margin-top:10px">The map opens a search for Mpasaana Parish. The organising committee will confirm the exact meeting points.</p></div>
+
+  <div class="card" style="margin-top:16px"><h2>🚌 Getting there</h2>
+    <p><b>Arrival day:</b> Tuesday 5 January 2027, from 8:00 AM to 5:00 PM. Reception, registration and verification, accommodation and orientation all happen during the day, and the Opening Holy Mass is at 6:00 PM.</p>
+    <p><b>Departure:</b> Saturday 9 January, after the closing programme (from about 4:30 PM).</p>
+    <p>Travel and transport arrangements are coordinated through parish youth leaders. Please confirm your plans with your parish youth leader, and join the conference WhatsApp group for updates.</p></div>
+
+  <div class="card" style="margin-top:16px"><h2>🛏️ Accommodation and meals</h2>
+    <p>Tell us your accommodation need when you register. The Secretariat assigns hostels and rooms, and your place shows under <b>Where I sleep</b> in <a href="/signin.html">My Portal</a>.</p>
+    <p>Meals are part of the daily programme (breakfast, lunch, supper and tea breaks). See the <a href="/programme.html">programme</a> or your portal for the times. If you have a dietary, medical or accessibility need, write it in the special needs box when you register.</p></div>
+
+  <div class="card" style="margin-top:16px"><h2>🎒 What to bring (suggested)</h2>
+    <p>Your pass on your phone or printed, a Bible and notebook, comfortable clothing for active days, personal items and any medication you need, and a water bottle. Ask your parish youth leader whether you should bring bedding.</p></div>
+
+  <div class="card" style="margin-top:16px"><h2>🛡️ Welfare, safety and contacts</h2>
+    <p>Welfare, security and protocol teams are assigned to every day of the programme. Every young person must be cared for and protected. If you have a concern, tell a chaplain, a youth leader or any of these contacts straight away:</p>
+    <div id="cts" class="btn-row" style="justify-content:flex-start"></div></div>
+
+  <div class="btn-row" style="margin-top:20px"><a class="btn btn-gold" href="/register.html">Register</a><a class="btn btn-ghost dark" href="/programme.html">Programme</a><a class="btn btn-ghost dark" href="/contact.html">Contact</a></div>
+</div></main>
+<footer id="site-footer"></footer>
+<script src="/assets/site.js"></script>
+<script>
+document.getElementById("cts").innerHTML = HDYC.contacts.map(function (c) { return '<a class="btn btn-ghost dark" href="tel:' + c[1] + '">📞 ' + c[0] + " " + c[1] + "</a>"; }).join("");
+</script>
+</body>
+</html>

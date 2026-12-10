@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Social Wall · HDYC 2027</title>
+<meta name="theme-color" content="#0b1f3a">
+<style>
+.gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 20px; }
+@media(min-width:700px){ .gallery { grid-template-columns: repeat(3, 1fr); } }
+.photo-card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid var(--line); }
+.photo-card img { width: 100%; height: 200px; object-fit: cover; display: block; }
+.photo-info { padding: 10px; }
+.photo-info b { display: block; font-size: 0.85rem; color: var(--navy); }
+.photo-info span { font-size: 0.75rem; color: var(--muted); }
+</style>
+</head>
+<body data-page="social">
+<header id="site-header"></header>
+<main class="section"><div class="container" style="max-width:900px">
+  
+  <h1 class="center">📸 Social Wall</h1>
+  <p class="center muted">See what the youth of Hoima Diocese are up to!</p>
+
+  <div id="wall" class="gallery">
+    <p class="center muted" style="grid-column: 1 / -1;">Loading photos...</p>
+  </div>
+
+  <div class="center" style="margin-top:30px">
+    <a href="/pass.html" class="btn btn-gold">Go to my Portal to upload a photo</a>
+  </div>
+
+</div></main>
+<footer id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/site.js"></script>
+<script>
+(async function(){
+  var $ = function(i){return document.getElementById(i);};
+  
+  var r = await HDYC.sb.from("social_photos").select("photo_url, caption, participants(full_name, parish)").eq("is_approved", true).order("created_at", { ascending: false }).limit(50);
+  
+  if (r.error || !r.data || !r.data.length) {
+    $("wall").innerHTML = '<p class="center muted" style="grid-column: 1 / -1;">No photos approved yet. Be the first to share!</p>';
+    return;
+  }
+
+  $("wall").innerHTML = r.data.map(function(x){
+    return '<div class="photo-card">'
+      + '<img src="' + HDYC.esc(x.photo_url) + '" alt="Photo" loading="lazy">'
+      + '<div class="photo-info"><b>' + HDYC.esc(x.caption || "DYC 2027") + '</b>'
+      + '<span>By ' + HDYC.esc(x.participants?.full_name || "Anonymous") + ' (' + HDYC.esc(x.participants?.parish || "") + ')</span></div>'
+      + '</div>';
+  }).join("");
+})();
+</script>
+</body>
+</html>

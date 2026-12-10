@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parish Contribution · HDYC 2027</title>
+<meta name="theme-color" content="#0b1f3a">
+<style>
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.g3 div{background:#f5f7fb;border-radius:12px;padding:10px}
+.g3 b{display:block;font-size:1.05rem;color:var(--navy)}.g3 span{font-size:.72rem;color:var(--muted)}
+.blk{margin-top:18px}
+</style>
+</head>
+<body data-page="contribute">
+<header id="site-header"></header>
+<main class="section"><div class="container" style="max-width:760px">
+  <h1 class="center">Parish Contribution</h1>
+  <p class="center muted">Each parish supports DYC 2027. Parishes in <b>Kibaale Vicariate (host)</b> contribute <b>UGX 1,000,000</b>. Parishes outside Kibaale contribute <b>UGX 400,000</b>.</p>
+
+  <div class="card blk">
+    <h3>1. Find your parish</h3>
+    <div class="field"><select id="parish"><option value="">Loading parishes…</option></select></div>
+    <div id="status" class="hidden"></div>
+  </div>
+
+  <div class="card blk">
+    <h3>2. Pay into the parish contribution account</h3>
+    <div id="bank"></div>
+    <div class="alert info" style="margin-top:12px">Deposit at <b>Centenary Bank, Hoima Branch</b> or transfer to the account above. Use your parish name as the reference, and keep the deposit slip or transaction reference. Parish contributions go to the bank account, <b>not</b> to the Mobile Money numbers (those are for individual fees and donations).</div>
+  </div>
+
+  <div class="card blk">
+    <h3>3. Tell us you have paid</h3>
+    <div id="msg"></div>
+    <div id="form">
+      <div class="field"><label>Your name <span class="req">*</span></label><input id="c-name" autocomplete="name" placeholder="Parish treasurer or youth leader"></div>
+      <div class="field"><label>Phone <span class="req">*</span></label><input id="c-phone" type="tel" inputmode="tel"></div>
+      <div class="field"><label>Amount deposited (UGX) <span class="req">*</span></label><input id="c-amt" type="number" inputmode="numeric" min="1"></div>
+      <div class="field"><label>Bank reference or deposit slip number <span class="req">*</span></label><input id="c-ref"></div>
+      <div class="field"><label>Note (optional)</label><input id="c-note" placeholder="e.g. first instalment"></div>
+      <button class="btn btn-gold btn-block" id="c-go" type="button">Submit payment details</button>
+      <p class="small muted center" style="margin:10px 0 0">The treasurer checks it against the bank statement. Your parish status updates after it is confirmed.</p>
+    </div>
+    <div id="done" class="hidden"></div>
+  </div>
+
+  <div class="btn-row blk"><a class="btn btn-navy" href="/signin.html#parish">Parish login</a><a class="btn btn-ghost dark" href="/register.html#group">Register a group</a></div>
+</div></main>
+<footer id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/site.js"></script>
+<script src="/assets/payments.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (i) { return document.getElementById(i); };
+  var E = HDYC.esc, sb = HDYC.sb;
+  function v(i) { return $(i).value.trim(); }
+  function n(x) { return Number(x || 0).toLocaleString("en-UG"); }
+  function msg(t, type) { $("msg").innerHTML = t ? '<div class="alert ' + (type || "err") + '">' + E(t) + "</div>" : ""; if (t) $("msg").scrollIntoView({ behavior: "smooth", block: "center" }); }
+  
+  if (typeof HDYC_PAY !== 'undefined') {
+    $("bank").innerHTML = HDYC_PAY.bankHTML();
+  } else {
+    $("bank").innerHTML = '<p class="alert err">Payment details not loaded. Please refresh.</p>';
+  }
+
+  if (!sb) { msg("The site is not connected to the database yet."); return; }
+
+  sb.from("parishes").select("name,vicariate").order("name").then(function (r) {
+    if (r.error || !r.data) { $("parish").innerHTML = '<option value="">Could not load parishes</option>'; return; }
+    var g = {}; r.data.forEach(function (p) { (g[p.vicariate] = g[p.vicariate] || []).push(p.name); });
+    var h = '<option value="">Select your parish…</option>';
+    ["Hoima", "Masindi", "Kibaale", "Kagadi"].forEach(function (k) {
+      if (g[k]) h += '<optgroup label="' + k + ' Vicariate">' + g[k].map(function (x) { return "<option>" + E(x) + "</option>"; }).join("") + "</optgroup>";
+    });
+    $("parish").innerHTML = h;
+  });
+
+  $("parish").addEventListener("change", async function () {
+    var p = $("parish").value; $("status").classList.add("hidden");
+    if (!p) return;
+    var r = await sb.rpc("parish_contribution_public", { p_parish: p });
+    if (r.error || !r.data) return;
+    var d = r.data, cls = d.status === "Paid" ? "ok" : (d.status === "Partial" ? "warn" : "bad");
+    $("status").classList.remove("hidden");
+    $("status").innerHTML = '<div class="g3"><div><b>UGX ' + n(d.due) + "</b><span>Contribution due</span></div><div><b>UGX " + n(d.paid) + "</b><span>Confirmed paid</span></div><div><b>UGX " + n(d.balance) + "</b><span>Balance</span></div></div>"
+      + '<p style="margin:10px 0 0"><span class="badge ' + cls + '">' + E(d.status) + "</span> · " + E(d.vicariate) + " Vicariate</p>";
+    $("c-amt").value = d.balance > 0 ? d.balance : "";
+  });
+
+  $("c-go").onclick = async function () {
+    msg("");
+    var amt = parseInt($("c-amt").value, 10);
+    if (!v("parish")) return msg("Please choose your parish in step 1.");
+    if (!v("c-name") || v("c-phone").replace(/[^0-9]/g, "").length < 9) return msg("Please enter your name and a valid phone number.");
+    if (!(amt > 0)) return msg("Please enter the amount you deposited.");
+    if (v("c-ref").length < 4) return msg("Please enter the bank reference or deposit slip number.");
+    
+    var b = $("c-go"); b.disabled = true; b.textContent = "Submitting…";
+    var r = await sb.rpc("submit_parish_claim", { p_parish: v("parish"), p_name: v("c-name"), p_phone: v("c-phone"), p_amount: amt, p_ref: v("c-ref"), p_note: v("c-note") });
+    
+    b.disabled = false; b.textContent = "Submit payment details";
+    if (r.error) return msg(r.error.message);
+    
+    $("form").classList.add("hidden"); $("done").classList.remove("hidden");
+    $("done").innerHTML = '<div class="alert ok"><b>Thank you.</b> We received the details for <b>' + E(v("parish")) + "</b>: UGX " + n(amt) + ", reference " + E(v("c-ref")) + ". The treasurer will confirm it against the bank statement. Keep your deposit slip.</div>";
+  };
+})();
+</script>
+</body>
+</html>

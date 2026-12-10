@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Networking · HDYC 2027</title>
+<meta name="theme-color" content="#0b1f3a">
+<style>
+#reader { width: 100%; max-width: 400px; margin: 0 auto; border-radius: 14px; overflow: hidden; border: 3px solid var(--gold); }
+.res { border-radius: 14px; padding: 20px; color: #fff; text-align: center; margin-top: 14px; }
+.res.ok { background: #1f8f4e; } .res.warn { background: #c77700; } .res.bad { background: #c0392b; }
+.res h2 { color: #fff; margin: 0 0 4px; }
+</style>
+</head>
+<body data-page="network">
+<header id="site-header"></header>
+<main class="section"><div class="container" style="max-width: 640px">
+  
+  <h1 class="center">🤝 Networking</h1>
+  <p class="center muted">Scan other pilgrims' QR codes to connect and earn 20 XP!</p>
+
+  <div class="card" style="text-align: center; margin-top: 20px;">
+    <button class="btn btn-gold btn-block" id="cam-toggle" style="margin-bottom: 14px; font-size: 1.1rem; padding: 12px;">📷 Start Camera</button>
+    <div id="reader" class="hidden"></div>
+    <div style="margin-top: 16px;">
+      <input id="manual-code" placeholder="Or type their Reg Number" style="text-align: center; margin-bottom: 10px;">
+      <button class="btn btn-navy btn-block" id="manual-btn">Connect</button>
+    </div>
+  </div>
+
+  <div id="result"></div>
+
+</div></main>
+<footer id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="/assets/site.js"></script>
+<script>
+(async function () {
+  "use strict";
+  var $ = function (i) { return document.getElementById(i); };
+  var urlRef = new URLSearchParams(location.search).get("ref");
+  var phone = ""; try { phone = sessionStorage.getItem("hdyc_phone") || ""; } catch (x) {}
+
+  // Only a signed-in participant (registration number + phone) may connect with others
+  var me = await HDYC.sb.rpc("get_participant_id", { p_reg: urlRef || null, p_phone: phone || null });
+  if (!me.data) {
+    alert("We could not find your registration. Please open this page from your Participant Portal.");
+    location.href = "/signin.html";
+    return;
+  }
+
+  function show(cls, html) {
+    $("result").innerHTML = '<div class="res ' + cls + '">' + html + "</div>";
+    if (navigator.vibrate) navigator.vibrate(cls === "ok" ? 100 : [100, 50, 100]);
+  }
+
+  var busy = false;
+  async function processScan(code) {
+    code = String(code || "").replace("HDYC27:", "").trim().toUpperCase();
+    if (!code || busy) return;
+    busy = true;
+    try {
+      var res = await HDYC.sb.rpc("connect_participants", { p_scanner_phone: phone, p_scanned_code: code });
+      if (res.error) return show("bad", "<h2>Error</h2><p>" + HDYC.esc(res.error.message) + "</p>");
+      var d = res.data || {};
+      if (d.result === "OK") {
+        show("ok", "<h2>✅ Connected!</h2><p>You are now connected with <b>" + HDYC.esc(d.name) + "</b> from " + HDYC.esc(d.parish) + ".</p><small>+20 XP Earned!</small>");
+      } else if (d.result === "ALREADY") {
+        show("warn", "<h2>⚠️ Already Connected</h2><p>" + HDYC.esc(d.message) + "</p>");
+      } else {
+        show("bad", "<h2>❌ Not Found</h2><p>" + HDYC.esc(d.message || "We could not find that participant.") + "</p>");
+      }
+    } finally { busy = false; }
+  }
+
+  var qr = null, running = false;
+  $("cam-toggle").onclick = async function () {
+    var btn = this;
+    if (running) {
+      try { await qr.stop(); } catch (e) {}
+      running = false; $("reader").classList.add("hidden"); btn.textContent = "📷 Start Camera"; return;
+    }
+    $("reader").classList.remove("hidden"); btn.textContent = "⏹ Stop Camera";
+    qr = qr || new Html5Qrcode("reader");
+    try {
+      await qr.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 }, function (text) {
+        if (!running) return;
+        running = false;
+        qr.stop().then(function () { $("reader").classList.add("hidden"); btn.textContent = "📷 Start Camera"; });
+        processScan(text);
+      });
+      running = true;
+    } catch (e) {
+      $("reader").classList.add("hidden"); btn.textContent = "📷 Start Camera"; alert("Camera error: " + e);
+    }
+  };
+
+  $("manual-btn").onclick = function () { processScan($("manual-code").value); $("manual-code").value = ""; };
+})();
+</script>
+</body>
+</html>

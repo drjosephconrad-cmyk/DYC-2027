@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scavenger Hunt · HDYC 2027</title>
+<meta name="theme-color" content="#0b1f3a">
+<style>
+.task-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: var(--shadow); }
+.task-card h3 { margin: 0 0 6px; color: var(--navy); }
+.task-card p { font-size: .9rem; color: var(--muted); margin: 0 0 12px; }
+.badge-pts { background: var(--gold); color: var(--navy); padding: 2px 8px; border-radius: 99px; font-weight: bold; font-size: .8rem; }
+.status-pill { padding: 4px 10px; border-radius: 99px; font-size: .8rem; font-weight: bold; }
+.st-pending { background: #fff0d6; color: var(--warn); }
+.st-approved { background: #dff5e8; color: var(--ok); }
+.st-rejected { background: #fde3e0; color: var(--bad); }
+</style>
+</head>
+<body data-page="hunt">
+<header id="site-header"></header>
+<main class="section"><div class="container" style="max-width: 640px">
+  
+  <h1 class="center">📸 Scavenger Hunt</h1>
+  <p class="center muted">Complete the tasks, upload a photo, and earn points for your parish!</p>
+
+  <div id="task-list" style="margin-top: 20px;">
+    <p class="center muted">Loading tasks...</p>
+  </div>
+
+</div></main>
+<footer id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/site.js"></script>
+<script>
+(async function(){
+  var $ = function(i){return document.getElementById(i);};
+  
+  // SECURE RPC FIX
+  var urlRef = new URLSearchParams(location.search).get("ref");
+  var phone = sessionStorage.getItem("hdyc_phone");
+  
+  var r = await HDYC.sb.rpc('get_participant_id', { p_reg: urlRef || null, p_phone: phone || null });
+  
+  if (!r.data) {
+    alert("We could not find your registration. Please open this page from your Participant Portal.");
+    location.href = "/signin.html"; 
+    return;
+  }
+  var pid = r.data;
+
+  async function loadTasks() {
+    var t = await HDYC.sb.from("scavenger_tasks").select("*").order("points", { ascending: false });
+    var s = await HDYC.sb.from("scavenger_submissions").select("*").eq("participant_id", pid);
+
+    if (!t.data) return;
+    var subs = s.data || [];
+
+    $("task-list").innerHTML = t.data.map(function(task){
+      var mySub = subs.find(function(x){ return x.task_id === task.id; });
+      
+      var statusHtml = "";
+      var actionHtml = "";
+      
+      if (mySub) {
+        if (mySub.status === 'Approved') statusHtml = '<span class="status-pill st-approved">✅ Approved (+' + task.points + ' pts)</span>';
+        else if (mySub.status === 'Rejected') statusHtml = '<span class="status-pill st-rejected">❌ Rejected</span>';
+        else statusHtml = '<span class="status-pill st-pending">⏳ Pending Review</span>';
+      } else {
+        actionHtml = '<input type="file" id="file-' + task.id + '" accept="image/*" style="margin-bottom:8px; font-size:.8rem">'
+          + '<button class="btn btn-gold btn-block" onclick="uploadPhoto(\'' + task.id + '\')" style="padding:8px">Upload Photo</button>';
+      }
+
+      return '<div class="task-card">'
+        + '<div style="display:flex; justify-content:space-between; align-items:flex-start">'
+        + '<h3>' + HDYC.esc(task.title) + '</h3>'
+        + '<span class="badge-pts">+' + task.points + ' XP</span>'
+        + '</div>'
+        + '<p>' + HDYC.esc(task.description) + '</p>'
+        + statusHtml + actionHtml
+        + '</div>';
+    }).join("");
+  }
+
+  window.uploadPhoto = async function(taskId) {
+    var fileInput = document.getElementById('file-' + taskId);
+    var file = fileInput.files[0];
+    if (!file) return alert("Please select a photo first.");
+
+    var btn = fileInput.nextElementSibling;
+    btn.disabled = true; btn.textContent = "Uploading...";
+
+    try {
+      var fileExt = file.name.split('.').pop();
+      var fileName = pid + '_' + taskId + '_' + Date.now() + '.' + fileExt;
+      var upload = await HDYC.sb.storage.from('scavenger_photos').upload(fileName, file);
+      
+      if (upload.error) throw upload.error;
+
+      var urlData = HDYC.sb.storage.from('scavenger_photos').getPublicUrl(fileName);
+      var publicUrl = urlData.data.publicUrl;
+
+      var insert = await HDYC.sb.from("scavenger_submissions").insert({
+        task_id: taskId,
+        participant_id: pid,
+        photo_url: publicUrl,
+        status: 'Pending'
+      });
+
+      if (insert.error) throw insert.error;
+
+      alert("Photo uploaded successfully! Wait for the admin to approve.");
+      loadTasks();
+
+    } catch (e) {
+      alert("Error uploading: " + e.message);
+      btn.disabled = false; btn.textContent = "Upload Photo";
+    }
+  };
+
+  loadTasks();
+})();
+</script>
+</body>
+</html>
