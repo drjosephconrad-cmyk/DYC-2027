@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registration Table · HDYC 2027</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1f3a">
+<style>
+.hidden{display:none!important}
+.sbtn{padding:10px 16px;border:0;border-radius:10px;font-weight:700;font-size:.95rem;cursor:pointer;background:var(--navy);color:#fff;text-decoration:none;display:inline-block}
+.sbtn.g{background:var(--ok)}.sbtn.y{background:var(--gold);color:var(--navy)}.sbtn.r{background:var(--bad)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.big{font-size:1.15rem;padding:16px;border-radius:14px}
+.person{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:8px;cursor:pointer}
+.person:hover{border-color:var(--gold)}
+.person b{color:var(--navy);display:block}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:.74rem;font-weight:700;margin:3px 3px 0 0}
+.c-ok{background:#e8f6ee;color:#14532d}.c-bad{background:#fdecea;color:#8a1c12}.c-info{background:#eef2f9;color:#0b1f3a}.c-warn{background:#fff3cd;color:#7a5c00}
+.sel{background:var(--navy);color:#fff;border-radius:16px;padding:18px;margin-top:12px;border-bottom:4px solid var(--gold)}
+.sel h2{color:#fff;margin:0 0 4px;font-size:1.35rem}.sel .sub{opacity:.9;font-size:.9rem}
+.sel .chip{background:rgba(255,255,255,.18);color:#fff}
+.done{background:#1f8f4e;color:#fff;border-radius:16px;padding:20px;margin-top:12px;text-align:center}
+.done h2{color:#fff;margin:0 0 6px}.done .nm{font-size:1.3rem;font-weight:800;margin:6px 0}
+.alert2{background:#fdecea;border:1px solid #f5b5ae;color:#8a1c12;border-radius:12px;padding:12px;margin-top:10px}
+.stat{font-size:.85rem;color:var(--muted)}
+</style>
+</head>
+<body data-page="registration">
+<header id="site-header"></header>
+<main class="section"><div class="container" style="max-width:640px">
+  <div class="top">
+    <div><h1 style="margin:0">Registration table</h1><div class="stat"><span id="who">Loading…</span> · <span id="cnt">0 cards given this session</span></div></div>
+    <div><a class="sbtn y" href="/staff.html">Tools</a></div>
+  </div>
+
+  <div class="card" style="margin-top:14px" id="s1">
+    <label style="font-weight:700">1. Find the person</label>
+    <input id="q" placeholder="Name, phone, registration number or parish" autocomplete="off" style="margin-top:6px;font-size:1.05rem">
+    <div id="res"></div>
+  </div>
+
+  <div id="sel" class="hidden"></div>
+  <div id="msg"></div>
+  <div id="reader" class="hidden" style="max-width:340px;margin:12px auto 0;border-radius:14px;overflow:hidden"></div>
+</div></main>
+<footer id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="/assets/site.js"></script>
+<script>
+(async function () {
+"use strict";
+var $ = function (i) { return document.getElementById(i); };
+var E = HDYC.esc;
+if (!HDYC.sb) return alert("Not connected");
+var sess = await HDYC.sb.auth.getSession();
+if (!sess.data.session) { location.href = "/signin.html#team"; return; }
+var role = (await HDYC.sb.rpc("get_my_role")).data || "";
+if (role !== "Admin" && role !== "Protocol") { alert("Only Admin and Protocol staff can use the registration table."); location.href = "/staff.html"; return; }
+$("who").textContent = (sess.data.session.user.email || "") + " · " + role;
+
+var LETTER = { "Clergy": "C", "Organizing Team": "O", "Youth Leader": "L", "Participant": "P" };
+var LIST = [], cur = null, given = 0, scanner = null, camOn = false, busy = false;
+function chip(cls, t) { return '<span class="chip ' + cls + '">' + E(t) + "</span>"; }
+
+// ---------- search ----------
+var tmr;
+$("q").oninput = function () {
+  clearTimeout(tmr);
+  tmr = setTimeout(async function () {
+    var q = $("q").value.trim();
+    if (q.length < 2) { $("res").innerHTML = ""; return; }
+    var r = await HDYC.sb.rpc("registration_search", { p_q: q });
+    if (r.error) { $("res").innerHTML = '<div class="alert2">' + E(r.error.message) + "</div>"; return; }
+    LIST = r.data || [];
+    $("res").innerHTML = LIST.map(function (p, i) {
+      return '<div class="person" data-i="' + i + '"><div><b>' + E(p.full_name) + '</b><span class="stat">' + E(p.parish || "") + " · " + E(p.reg_number) + "</span><br>"
+        + chip(p.payment_status === "Paid" ? "c-ok" : "c-bad", p.payment_status === "Paid" ? "Paid" : "Unpaid") + chip("c-info", p.category)
+        + (p.has_card ? chip("c-warn", "Has card " + (p.card_code || "")) : chip("c-info", "No card yet")) + "</div><div style=\"font-size:1.4rem\">›</div></div>";
+    }).join("") || '<p class="stat" style="margin-top:8px">Nobody found. Check the spelling or search by phone.</p>';
+  }, 250);
+};
+$("res").addEventListener("click", function (e) { var r = e.target.closest("[data-i]"); if (r) choose(LIST[+r.dataset.i]); });
+
+// ---------- choose person ----------
+function choose(p) {
+  cur = p; $("msg").innerHTML = "";
+  $("s1").classList.add("hidden"); $("sel").classList.remove("hidden");
+  var box = '<div class="sel"><div class="stat" style="color:#cbd5e1">2. Give the card to</div><h2>' + E(p.full_name) + '</h2><div class="sub">' + E(p.parish || "") + " · " + E(p.reg_number) + "</div><div>"
+    + chip("", p.category) + chip("", p.payment_status === "Paid" ? "Paid ✔" : "NOT PAID") + "</div>";
+  var locked = p.payment_status !== "Paid" && !p.allowUnpaid;
+  if (locked) {
+    box += '<div class="alert2" style="margin-top:10px"><b>NOT PAID.</b> Send this person to the Treasurer first. Cards are only given to paid people.</div>'
+      + (role === "Admin" ? '<div style="margin-top:10px"><button class="sbtn y" id="ovr" type="button">Admin override: give the card anyway</button></div>' : "");
+  } else if (p.has_card) {
+    box += '<div class="alert2" style="margin-top:10px;background:#fff3cd;border-color:#f1d58b;color:#7a5c00">Already has card <b>' + E(p.card_code || "") + '</b>.</div>'
+      + '<div style="margin-top:12px"><button class="sbtn r" id="replace" type="button">Give a replacement card</button></div>';
+  } else {
+    box += '<div style="margin-top:14px"><button class="sbtn y big" id="scan" type="button" style="width:100%">📷 Scan the card</button></div>'
+      + '<div style="margin-top:12px"><label class="stat" style="color:#cbd5e1">or type the card number (the digits only, e.g. 0123)</label>'
+      + '<div style="display:flex;gap:8px;margin-top:4px"><input id="num" inputmode="numeric" placeholder="0123" style="flex:1"><button class="sbtn g" id="give" type="button">Give</button></div></div>';
+  }
+  box += '<div style="margin-top:14px"><button class="sbtn" id="back" type="button" style="background:rgba(255,255,255,.2)">← Choose someone else</button></div></div>';
+  $("sel").innerHTML = box;
+  if ($("scan")) $("scan").onclick = startCam;
+  if ($("give")) $("give").onclick = function () { giveTyped(false); };
+  if ($("replace")) $("replace").onclick = function () {
+    var why = prompt("Why a new card? Type: Lost, Damaged or Name correction");
+    if (!why || !why.trim()) return;
+    cur.replaceReason = why.trim(); cur.has_card = false; choose(cur);
+  };
+  $("back").onclick = reset;
+  if ($("ovr")) $("ovr").onclick = function () { cur.allowUnpaid = true; choose(cur); };
+  if ($("num")) $("num").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); giveTyped(false); } });
+}
+function reset() {
+  stopCam(); cur = null; $("sel").classList.add("hidden"); $("sel").innerHTML = ""; $("s1").classList.remove("hidden");
+  $("q").value = ""; $("res").innerHTML = ""; $("q").focus();
+}
+
+// ---------- scan / type the card ----------
+function stopCam() { if (camOn && scanner) { try { scanner.stop().then(function () { scanner.clear(); }); } catch (e) {} } camOn = false; $("reader").classList.add("hidden"); }
+async function startCam() {
+  if (camOn) return stopCam();
+  $("reader").classList.remove("hidden"); scanner = new Html5Qrcode("reader");
+  try {
+    await scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 230, height: 230 } }, function (t) {
+      stopCam(); link(String(t).trim().replace(/^HDYC27:/i, ""));
+    }, function () {});
+    camOn = true;
+  } catch (e) { $("reader").classList.add("hidden"); alert("Could not start the camera. Allow camera permission, or type the card number."); }
+}
+function giveTyped() {
+  var v = $("num").value.trim().toUpperCase(); if (!v) return;
+  var code = /^HDYC-/.test(v) ? v : "HDYC-" + LETTER[cur.category] + "-" + v.replace(/\D/g, "").padStart(4, "0");
+  link(code);
+}
+
+// ---------- give the card ----------
+async function link(code, override) {
+  if (busy || !cur) return; busy = true;
+  var r = await HDYC.sb.rpc("link_card", { p_card: code, p_reg: cur.reg_number, p_override: !!override, p_replace_reason: cur.replaceReason || null, p_allow_unpaid: !!cur.allowUnpaid });
+  busy = false;
+  var d = r.data;
+  if (r.error || !d) return $("msg").innerHTML = '<div class="alert2">Error: ' + E((r.error && r.error.message) || "unknown") + "</div>";
+  if (d.error === "category_mismatch") {
+    if (confirm("WRONG CARD TYPE.\nThis is a " + d.card + " card but the person is " + d.person + ".\n\nGive it anyway?")) return link(code, true);
+    return $("msg").innerHTML = '<div class="alert2">Cancelled. Use a ' + E(d.person) + " card for this person.</div>";
+  }
+  if (d.error === "unpaid") return $("msg").innerHTML = '<div class="alert2">Not paid yet. Send them to the Treasurer.</div>';
+  if (d.error === "parish_mismatch") {
+    if (confirm("This leader card is for " + d.card + " but the person is from " + d.person + ".\n\nGive it anyway?")) return link(code, true);
+    return $("msg").innerHTML = '<div class="alert2">Cancelled. Use the card printed for ' + E(d.person) + ".</div>";
+  }
+  if (d.error === "person_has_card") return $("msg").innerHTML = '<div class="alert2">This person already has card ' + E(d.card_code) + ". Use “Give a replacement card”.</div>";
+  if (d.error) {
+    var m = { card_used: "That card is already used. Take a fresh one.", card_not_found: "Card not found. Check the number.", person_not_found: "Person not found." };
+    return $("msg").innerHTML = '<div class="alert2">' + E(m[d.error] || d.error) + "</div>";
+  }
+  given++; $("cnt").textContent = given + " card" + (given === 1 ? "" : "s") + " given this session";
+  $("sel").classList.add("hidden"); $("sel").innerHTML = "";
+  $("msg").innerHTML = '<div class="done"><h2>✔ Card given</h2><div class="nm">' + E(d.full_name) + "</div><div>" + E(d.card_code) + " · " + E(d.category) + "</div>"
+    + '<p style="margin:10px 0 0">Write the name on the card, then hand it over.</p>' + (d.unpaid ? '<p style="margin:6px 0 0"><b>Not fully paid yet.</b> Send them to the Treasurer.</p>' : "")
+    + '<div style="margin-top:14px"><button class="sbtn y big" id="next" type="button">Next person →</button></div></div>';
+  $("next").onclick = function () { $("msg").innerHTML = ""; reset(); };
+}
+$("q").focus();
+})();
+</script>
+</body>
+</html>
