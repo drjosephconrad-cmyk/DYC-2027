@@ -228,7 +228,29 @@ async function init() {
         }
 
         // Apply Role-Based UI Hiding
-        applyRoleRestrictions();
+        // in init(), right after USER_ROLE is read:
+var ALLOWED = ["Admin","Treasurer","Protocol","Kitchen","Health","Secretariat"];
+if (ALLOWED.indexOf(USER_ROLE) === -1) {
+  alert("Your account (" + USER_ROLE + ") does not have Command Center access. Use the Tools page or ask an Admin.");
+  await HDYC.sb.auth.signOut(); location.href = "/signin.html#team"; return;
+}
+
+function applyRoleRestrictions() {
+  var TABS = {
+    Admin:      ["overview","regs","groups","parish","lodging","announce","push","hunt","social","tickets","audit","analytics","broadcast","certs","comms","exports","team","professionals"],
+    Treasurer:  ["overview","parish","regs","comms","exports","team"],
+    Protocol:   ["overview","regs","audit","tickets","cards"],
+    Kitchen:    ["overview","lodging","tickets"],
+    Health:     ["overview","regs"],          // only sees participant detail (read-only)
+    Secretariat:["overview","regs","groups","lodging","tickets","cards","exports"]
+  };
+  var allowed = TABS[USER_ROLE] || [];
+  document.querySelectorAll("#tabs button").forEach(function (tab) {
+    if (allowed.indexOf(tab.dataset.t) === -1) tab.style.display = "none";
+  });
+  // also hide Pay/Delete buttons in Individuals for Health
+  if (USER_ROLE === "Health") window.__READONLY = true;
+}
         applyExportRoles();
 
         $("out").onclick = async function(){ await HDYC.sb.auth.signOut(); location.href = "/signin.html"; };
