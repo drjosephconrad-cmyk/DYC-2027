@@ -6,7 +6,7 @@
 <title>My Portal · HDYC 2027</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b1f3a">
-<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <style>
 /* --- PORTAL LAYOUT --- */
 .portal-grid { display: grid; gap: 24px; grid-template-columns: 1fr; margin-top: 30px; }
@@ -48,11 +48,14 @@
 .notif-item:last-child { border-bottom: none; }
 .notif-date { font-size: 0.75rem; color: #888; display: block; margin-bottom: 4px; }
 .notif-title { font-weight: bold; color: var(--navy); margin-bottom: 2px; font-size: 0.95rem; }
+
+/* Payment Box Styles */
+.momo-box { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: #f8f9fa; border-radius: 8px; margin-bottom: 8px; border: 1px solid #eee; }
+.copy-btn { background: var(--navy); color: #fff; border: none; padding: 6px 10px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; font-weight: bold; }
 </style>
 </head>
 <body data-page="pass">
 
-<!-- site.js automatically injects the Header here -->
 <header id="site-header"></header>
 
 <main class="section"><div class="container" style="max-width:1000px">
@@ -68,15 +71,13 @@
   </form>
 
   <div id="portal" class="hidden">
-    <!-- We will dynamically inject the portal layout here -->
+    <!-- Dynamically injected -->
   </div>
 
 </div></main>
 
-<!-- site.js automatically injects the Footer here -->
 <footer id="site-footer"></footer>
 
-<!-- HIDDEN CONTAINER FOR PERFECT DOWNLOADS -->
 <div id="hidden-download-container" style="position: absolute; left: -9999px; top: 0;"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -133,7 +134,6 @@
     render(r.data);
   }
 
-
   // ---- Programme helpers for widgets (Kampala time, UTC+3) ----
   var EVENT_DAYS = [[2027,1,5],[2027,1,6],[2027,1,7],[2027,1,8],[2027,1,9]];
   function pMin(str){
@@ -170,6 +170,7 @@
   }
 
   function render(d) {
+    window.CARD_D = d;
     $("f-l").classList.add("hidden");
     $("portal").classList.remove("hidden");
 
@@ -181,12 +182,10 @@
 
     var qrImgUrl = getQRImage(qrText(d), 400, 2);
     
-    // Build Programme HTML for the back of the card
     var progHtml = PROG_DATA.map(function(p){
       return '<div class="prog-item"><b>Day ' + p.day_no + ' · ' + E(p.start_time || p.time || '') + '</b>' + E(p.title) + '</div>';
     }).join("");
 
-    // Build the Layout (ID Card + NYC Widgets)
     $("portal").innerHTML = `
       <div class="portal-grid">
         <!-- LEFT: ID CARD -->
@@ -223,7 +222,7 @@
           <p class="small muted text-center" style="margin-top:10px;">👆 Tap the card to flip and see your programme</p>
           
           <div class="btn-row" style="margin-top:15px; flex-direction:column;">
-             <button class="btn btn-navy btn-block" onclick="downloadCard()">⬇️ Download Pass</button>
+             <button class="btn btn-navy btn-block" onclick="downloadCard()">⬇️ Download my card (JPG)</button>
              <a href="/game.html" class="btn btn-gold btn-block">🎮 Play Bible Game</a>
           </div>
         </div>
@@ -234,14 +233,23 @@
           <div class="widget" style="border-left: 4px solid var(--gold);">
             <h3><span class="icon">💳</span> Payment Status</h3>
             <p id="pay-status-text"></p>
-            <div id="momo-box" style="margin-top:12px;display:none">
-              <label class="small" style="font-weight:600">MTN number to charge</label>
-              <input id="momo-phone" type="tel" inputmode="tel" placeholder="07XXXXXXXX" style="margin:6px 0 8px">
-              <button class="btn btn-gold btn-block" id="momo-go" type="button">📲 Pay with MTN MoMo</button>
-              <p class="small muted" id="momo-msg" style="margin:8px 0 0">You will get a prompt on your phone. Enter your MoMo PIN to approve.</p>
-            </div>
             <div id="pay-action" style="margin-top: 12px; display: none;">
-              <a href="/donate.html" class="btn btn-gold btn-block" style="padding: 10px;">Pay Registration Fee (Mobile Money)</a>
+              <!-- OFFLINE PAYMENT INSTRUCTIONS -->
+              <div class="alert info" style="margin-bottom:10px; padding:12px;">
+                <b>Pay via Mobile Money (Treasurer):</b>
+                <div class="momo-box" style="margin-top:8px; background:#fff;">
+                  <div><span style="font-size:0.7rem; color:#666;">MTN MoMo</span><br><b>0774 120 957</b></div>
+                  <button class="copy-btn" onclick="navigator.clipboard.writeText('0774120957'); HDYC.toast('MTN number copied!', 'ok');">Copy</button>
+                </div>
+                <div class="momo-box" style="background:#fff;">
+                  <div><span style="font-size:0.7rem; color:#666;">Airtel Money</span><br><b>0700 990 520</b></div>
+                  <button class="copy-btn" onclick="navigator.clipboard.writeText('0700990520'); HDYC.toast('Airtel number copied!', 'ok');">Copy</button>
+                </div>
+                <p class="small muted" style="margin-top:8px;">Name: <b>Atuhairwe Harriet</b></p>
+              </div>
+              <div class="alert info" style="margin-bottom:0; padding:12px;">
+                <b>Or Bring Cash:</b><br>Pay at the <b>Treasury Desk</b> upon arrival at Mpasaana Parish.
+              </div>
             </div>
           </div>
           
@@ -281,29 +289,23 @@
       </div>
     `;
 
-    // Populate Widget Data
     if (d.payment_status === "Paid" || d.balance <= 0) {
         $("pay-status-text").innerHTML = "✅ <b>Fully Paid</b>. Your QR pass is active. See you at Mpasaana!";
     } else {
         $("pay-status-text").innerHTML = "⚠️ <b>Payment Pending</b>. Outstanding balance: <b>UGX " + n(d.balance) + "</b>";
-        $("pay-action").style.display = "block";
-        $("momo-box").style.display = "block";
-        $("momo-phone").value = phone || "";
-        $("momo-go").onclick = function () { momoPay(); };
-        var pend = ""; try { pend = localStorage.getItem("hdyc_momo_ref") || ""; } catch (x) {}
-        if (pend) { $("momo-msg").textContent = "Checking your earlier MoMo payment…"; pollMomo(pend, 26); }
+        $("pay-action").style.display = "block"; 
     }
 
     $("lodging-text").innerHTML = d.hostel ? "You are assigned to: <b>" + E(d.hostel) + "</b>" : "No lodging assigned yet. The secretariat will update this soon.";
 
     $("w-next").innerHTML = widgetNext();
     $("w-meals").innerHTML = widgetMeals();
+    
     var gName = d.group_name || d.group || "";
     $("w-group").innerHTML = (gName ? '<p><b>' + E(gName) + '</b></p>' : '<p><b>Individual registration</b></p>')
       + '<p class="small muted">' + E(d.parish || "") + (d.reg_number ? ' · ' + E(d.reg_number) : '') + '</p>'
-      + '<p class="small" style="margin-top:8px"><a href="/my-group.html?ref=' + encodeURIComponent(d.reg_number || "") + '"><b>See my group members</b></a> · Leader? <a href="/group-portal.html">Group portal</a> · <a href="/guide.html">Guide</a></p>';
+      + '<p class="small" style="margin-top:8px"><a href="/my-group.html?ref=' + encodeURIComponent(d.reg_number || "") + '"><b>See my group members</b></a> · Leader? <a href="/group-portal.html">Group portal</a></p>';
 
-    // Fetch Notifications from Supabase
     sb.from("announcements").select("*").order("created_at", { ascending: false }).limit(3).then(function(res){
         if(res.data && res.data.length > 0) {
             $("notif-feed").innerHTML = res.data.map(function(a){
@@ -319,61 +321,100 @@
     });
   }
 
-  // ---- MTN MoMo online payment ----
-  var MOMO_ERR = {
-    nothing_due: "Nothing is due. Your balance is already clear.",
-    too_many: "Too many attempts. Please wait 10 minutes and try again.",
-    bad_payer: "Enter a valid MTN number, for example 0774 000 000.",
-    not_found: "We could not match your registration. Sign in again.",
-    provider: "MTN could not start the payment. Check the number and try again.",
-    network: "No connection. Check your internet and try again."
-  };
-  async function momoPay() {
-    var m = $("momo-msg"), b = $("momo-go"), payer = $("momo-phone").value.trim();
-    if (payer.replace(/[^0-9]/g, "").length < 9) { m.textContent = MOMO_ERR.bad_payer; return; }
-    b.disabled = true; m.textContent = "Sending the request to MTN…";
-    var j = await HDYC.fn("momo-pay", { action: "start", reg: ref, phone: phone, payer: payer });
-    if (!j.ok) { b.disabled = false; m.textContent = MOMO_ERR[j.error] || "Something went wrong. Please try again, or pay manually."; return; }
-    try { localStorage.setItem("hdyc_momo_ref", j.ref); } catch (x) {}
-    m.textContent = "Approve the MTN prompt on your phone with your PIN…";
-    pollMomo(j.ref, 0);
+  // ---- Download my card as a JPG ----
+  function cardCategory(role) {
+    role = String(role || "");
+    if (/clergy|priest|chaplain/i.test(role)) return "Clergy";
+    if (/organi/i.test(role)) return "Organizing Team";
+    if (/leader|coordinator/i.test(role)) return "Youth Leader";
+    return "Participant";
   }
-  function pollMomo(refId, n) {
-    setTimeout(async function () {
-      var m = $("momo-msg"), b = $("momo-go");
-      if (!m) return;
-      var j = await HDYC.fn("momo-pay", { action: "status", ref: refId, reg: ref, phone: phone });
-      if (j.ok && j.status === "SUCCESSFUL") {
-        try { localStorage.removeItem("hdyc_momo_ref"); } catch (x) {}
-        HDYC.toast("Payment received. Thank you! 🎉", "ok");
-        HDYC.sms("paid", ref, phone);
-        load(); return;
-      }
-      if (j.ok && j.status === "FAILED") {
-        try { localStorage.removeItem("hdyc_momo_ref"); } catch (x) {}
-        b.disabled = false; m.textContent = "The payment was declined or cancelled. You can try again."; return;
-      }
-      if (!j.ok && j.error === "record_failed") { m.textContent = "Payment received but not yet recorded. Contact the treasurer with your registration number."; b.disabled = false; return; }
-      if (n >= 30) { b.disabled = false; m.textContent = "Still waiting. If you approved, refresh this page in a minute."; return; }
-      pollMomo(refId, n + 1);
-    }, 4000);
-  }
+  function loadImg(src) { return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = src; }); }
+  function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function fit(g, text, maxW, size, weight, family) { do { g.font = weight + " " + size + "px " + family; size -= 2; } while (g.measureText(text).width > maxW && size > 14); }
+  function ctext(g, text, cx, y, color) { g.fillStyle = color; g.textAlign = "center"; g.fillText(text, cx, y); }
+  function wrap(g, text, x, y, maxW, lh) { var words = String(text).split(" "), line = ""; words.forEach(function (w) { var t = line ? line + " " + w : w; if (g.measureText(t).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = t; }); g.fillText(line, x, y); return y + lh; }
+  function phoneFmt(p) { return String(p).replace(/^(\d{4})(\d{3})(\d{3})$/, "$1 $2 $3"); }
 
-  // Download functionality
-  window.downloadCard = function() {
-    var wrapper = document.getElementById("id-card-wrapper");
-    var wasFlipped = wrapper.classList.contains("flipped");
-    if (wasFlipped) wrapper.classList.remove("flipped"); // Ensure we capture the front
-    
-    setTimeout(function(){
-      html2canvas(wrapper.querySelector('.front'), { scale: 2, useCORS: true }).then(canvas => {
-        var link = document.createElement('a');
-        link.download = 'HDYC2027_Pass_' + ref + '.png';
-        link.href = canvas.toDataURL("image/png");
-        link.click();
-        if (wasFlipped) wrapper.classList.add("flipped"); // Restore flip
-      });
-    }, 100);
+  async function buildCardCanvas(d) {
+    var W = 980, H = 1380, GAP = 50, cat = cardCategory(d.role);
+    var K = {
+      "Participant": { title: "PARTICIPANT", c: "#1f8f4e", tc: "#1f8f4e", th: "#ffffff", l2: d.parish || "" },
+      "Youth Leader": { title: "YOUTH LEADER", c: "#1d4ed8", tc: "#1d4ed8", th: "#ffffff", l2: d.parish || "" },
+      "Organizing Team": { title: "OFFICIAL", c: "#c0392b", tc: "#c0392b", th: "#ffffff", l2: d.role || "" },
+      "Clergy": { title: "PRIESTS & RELIGIOUS", c: "#c9a227", tc: "#8a6d00", th: "#2b2200", l2: d.parish || "" }
+    }[cat];
+    var logoD = await loadImg("/assets/logo-dyc.jpg"), logoY = await loadImg("/assets/logo-youth.jpg");
+    var cv = document.createElement("canvas"); cv.width = W * 2 + GAP * 3; cv.height = H + GAP * 2;
+    var g = cv.getContext("2d"); g.fillStyle = "#e5e7eb"; g.fillRect(0, 0, cv.width, cv.height);
+    var SANS = "Arial, Helvetica, sans-serif", SERIF = "Georgia, 'Times New Roman', serif";
+
+    function header(ox, oy, two) {
+      if (logoD) g.drawImage(logoD, ox + 60, oy + 70, 120, 120);
+      if (two && logoY) g.drawImage(logoY, ox + W - 180, oy + 70, 120, 120);
+      var cx = two ? ox + W / 2 : ox + 120 + (W - 120) / 2, mw = two ? 600 : 700;
+      fit(g, "HOIMA CATHOLIC DIOCESE", mw, 30, "bold", SANS); ctext(g, "HOIMA CATHOLIC DIOCESE", cx, oy + 118, "#111");
+      fit(g, "DIOCESAN YOUTH CONFERENCE 2027", mw, 34, "bold", SANS); ctext(g, "DIOCESAN YOUTH CONFERENCE 2027", cx, oy + 162, "#c0392b");
+    }
+    // FRONT
+    var fx = GAP, fy = GAP;
+    g.fillStyle = "#fff"; g.fillRect(fx, fy, W, H);
+    header(fx, fy, true);
+    for (var x = 0; x < W; x += 44) { g.fillStyle = "#c9a227"; g.fillRect(fx + x, fy + 222, 18, 32); g.fillStyle = K.c; g.fillRect(fx + x + 22, fy + 222, 22, 32); }
+    g.fillStyle = K.c; g.fillRect(fx, fy + 254, W, 1010);
+    g.fillStyle = "#fff"; rr(g, fx + 70, fy + 300, W - 140, 850, 50); g.fill();
+    fit(g, K.title, W - 260, 100, "bold", SERIF); ctext(g, K.title, fx + W / 2, fy + 410, K.tc);
+    g.fillStyle = "#c9a227"; g.fillRect(fx + W / 2 - 150, fy + 432, 300, 8);
+    var nm = String(d.full_name || "").toUpperCase();
+    fit(g, nm, W - 220, 60, "bold", SANS); ctext(g, nm, fx + W / 2, fy + 520, "#111");
+    fit(g, K.l2, W - 240, 42, "normal", SANS); ctext(g, K.l2, fx + W / 2, fy + 580, "#444");
+    var qrImg = await loadImg(getQRImage(qrText(d), 700, 1));
+    if (qrImg) g.drawImage(qrImg, fx + (W - 470) / 2, fy + 615, 470, 470);
+    g.font = "bold 38px " + SANS; ctext(g, d.reg_number || "", fx + W / 2, fy + 1130, "#111");
+    g.font = "italic 38px " + SERIF; ctext(g, "“Take Courage, I Have Overcome the World”", fx + W / 2, fy + 1210, K.th);
+    g.font = "26px " + SANS; ctext(g, "JOHN 16:33", fx + W / 2, fy + 1246, K.th);
+    g.font = "bold 26px " + SANS; ctext(g, "5–9 JAN 2027 · MPASAANA PARISH, KIBAALE", fx + W / 2, fy + 1318, "#444");
+    g.strokeStyle = "#999"; g.setLineDash([10, 8]); g.lineWidth = 2; g.strokeRect(fx, fy, W, H); g.setLineDash([]);
+
+    // BACK
+    var bx = GAP * 2 + W, by = GAP;
+    g.fillStyle = "#fff"; g.fillRect(bx, by, W, H);
+    header(bx, by, false);
+    g.font = "bold 34px " + SANS; ctext(g, "P A S S   G U I D E L I N E S", bx + W / 2, by + 278, "#111");
+    g.fillStyle = "#c9a227"; g.fillRect(bx + 60, by + 298, W - 120, 8);
+    g.textAlign = "left"; g.fillStyle = "#c0392b"; g.font = "bold 28px " + SANS; g.fillText("GUIDELINES", bx + 80, by + 358);
+    var rules = ["This pass is personal: it admits the person named on the front and nobody else.", "Wear it where it can be seen, all week, inside the venue and at every meal.", "The code is scanned at the gate, at meals and at sessions. Keep it flat and dry.", "Show it whenever an official or an usher asks."];
+    var yy = by + 410; g.font = "29px " + SANS;
+    rules.forEach(function (t) { g.fillStyle = "#c0392b"; g.beginPath(); g.arc(bx + 92, yy - 9, 9, 0, 7); g.fill(); g.fillStyle = "#111"; g.textAlign = "left"; yy = wrap(g, t, bx + 120, yy, W - 200, 38) + 12; });
+    var ey = by + 790;
+    g.fillStyle = "#c0392b"; g.font = "bold 28px " + SANS; g.textAlign = "left"; g.fillText("EMERGENCY CONTACTS", bx + 80, ey);
+    (HDYC.contacts || []).slice(0, 4).forEach(function (c, i) {
+      var x = bx + 80 + (i % 2) * 290, y = ey + 56 + Math.floor(i / 2) * 100;
+      g.textAlign = "left"; g.font = "23px " + SANS; g.fillStyle = "#444"; g.fillText(c[0], x, y);
+      g.font = "bold 34px " + SANS; g.fillStyle = "#111"; g.fillText(phoneFmt(c[1]), x, y + 40);
+    });
+    var portal = await loadImg(getQRImage(location.origin + "/signin.html", 400, 1));
+    if (portal) g.drawImage(portal, bx + W - 300, ey - 25, 220, 220);
+    g.font = "bold 20px " + SANS; ctext(g, "SCAN TO OPEN", bx + W - 190, ey + 220, "#111"); ctext(g, "HDYC 2027 PORTAL", bx + W - 190, ey + 246, "#111");
+    var bcTop = by + 1060;
+    if (window.JsBarcode && d.reg_number) {
+      try { var bc = document.createElement("canvas"); JsBarcode(bc, d.reg_number, { format: "CODE128", displayValue: false, height: 80, margin: 0, width: 3 }); g.drawImage(bc, bx + 80, bcTop, W - 160, 85); } catch (e) {}
+    }
+    g.font = "bold 32px " + SANS; ctext(g, d.reg_number || "", bx + W / 2, bcTop + 128, "#111");
+    g.fillStyle = "#111"; g.fillRect(bx + 60, by + H - 130, W - 120, 95);
+    g.font = "bold 24px " + SANS; ctext(g, "Lost or found? Return this card to the Registration desk.", bx + W / 2, by + H - 88, "#fff");
+    g.font = "20px " + SANS; ctext(g, "This card is not transferable and remains the property of HDYC 2027.", bx + W / 2, by + H - 54, "#ddd");
+    g.strokeStyle = "#999"; g.setLineDash([10, 8]); g.strokeRect(bx, by, W, H); g.setLineDash([]);
+    return cv;
+  }
+  window.buildCardCanvas = buildCardCanvas;
+  window.downloadCard = async function () {
+    var d = window.CARD_D; if (!d) return;
+    var cv = await buildCardCanvas(d);
+    var a = document.createElement("a");
+    a.download = "HDYC2027_Card_" + (d.reg_number || ref) + ".jpg";
+    a.href = cv.toDataURL("image/jpeg", 0.92);
+    document.body.appendChild(a); a.click(); a.remove();
   };
 
   if (ref && phone) {
