@@ -22,7 +22,6 @@
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
 .sum div{background:#f5f7fb;border-radius:10px;padding:10px;text-align:center}.sum b{display:block;font-size:1.1rem;color:var(--navy)}.sum span{font-size:.75rem;color:var(--muted)}
-/* printing: only #printbox shows */
 #printbox{display:none}
 .rc{max-width:560px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:#000;border:2px solid #0b1f3a;padding:18px}
 .rc h2{margin:0;text-align:center;font-size:16pt}.rc .sub{text-align:center;font-size:9pt;color:#444;margin-bottom:10px}
@@ -83,10 +82,17 @@
 
   <div id="t-parish" class="hidden">
     <div class="card">
-      <h3>Pending Parish Bank Slips</h3>
-      <p class="small muted">Check the bank deposit slip against the bank statement. This updates the parish contribution total.</p>
-      <div class="tbl-wrap" style="margin-top:14px"><table>
-        <thead><tr><th>Date</th><th>Parish</th><th>Claimant</th><th>Amount</th><th>Reference</th><th>Actions</th></tr></thead>
+      <h3>Parish Bank Slips</h3>
+      <p class="small muted">Every parish contribution submitted. Approve pending slips once you have matched them to the bank statement.</p>
+      <div class="bar" id="p-filters">
+        <button class="sbtn y" data-f="all" type="button">All</button>
+        <button class="sbtn" data-f="Pending" type="button">Pending</button>
+        <button class="sbtn" data-f="Verified" type="button">Verified</button>
+        <button class="sbtn" data-f="Rejected" type="button">Rejected</button>
+        <span class="small muted" id="p-count"></span>
+      </div>
+      <div class="tbl-wrap" style="margin-top:8px"><table>
+        <thead><tr><th>Date</th><th>Parish</th><th>Claimant</th><th>Amount</th><th>Reference</th><th>Status</th><th>Actions</th></tr></thead>
         <tbody id="parish-tbody"></tbody>
       </table></div>
     </div>
@@ -140,11 +146,11 @@ var E = HDYC.esc;
 if (!window.HDYC || !HDYC.sb) { alert("Database not connected."); return; }
 
 var USER_ROLE = "", ME = "", CLOSING = null, busy = {};
+var PARISH_FILTER = "all";
 function n(v) { return Number(v || 0).toLocaleString("en-UG"); }
 function when(x) { return x.created_at || x.paid_at || x.date || null; }
 function dstr(v) { return v ? new Date(v).toLocaleString("en-GB", { timeZone: "Africa/Kampala", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : ""; }
 
-// Supabase returns at most 1000 rows per request, so read in pages
 async function fetchAll(build) {
   var out = [], from = 0, step = 1000;
   for (;;) {
@@ -172,6 +178,7 @@ $("tabs").onclick = function (e) {
   var b = e.target.closest("button"); if (!b) return;
   document.querySelectorAll("#tabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
   ["individual", "parish", "prizes", "history", "closing"].forEach(function (t) { $("t-" + t).classList.toggle("hidden", t !== b.dataset.t); });
+  if (b.dataset.t === "parish") loadParishClaims();
   if (b.dataset.t === "prizes") loadPrizes();
   if (b.dataset.t === "history") loadHistory();
 };
@@ -194,7 +201,7 @@ async function init() {
   loadKPIs(); loadIndividualClaims(); loadParishClaims();
 }
 
-// ---------- KPIs (paged, so totals stay correct above 1000 rows) ----------
+// ---------- KPIs ----------
 async function loadKPIs() {
   try {
     var pays = await fetchAll(function () { return HDYC.sb.from("payments").select("amount"); });
@@ -213,43 +220,71 @@ async function loadKPIs() {
     $("t-donations").textContent = "UGX " + n(dn.reduce(function (s, x) { return s + Number(x.amount || 0); }, 0));
   } catch (e) { $("t-donations").textContent = "—"; }
   var r4 = await HDYC.sb.from("game_winners").select("id", { count: "exact", head: true }).eq("status", "Claimed");
-  $("t-prizes").textContent = r4.count == null ? "—" : r4.count;
+  $("t-prizes").textContent = r4.error ? "—" : (r4.count == null ? "—" : r4.count);
 }
 
-// ---------- claims ----------
+// ---------- individual claims ----------
 async function loadIndividualClaims() {
   var r = await HDYC.sb.from("claims").select("*").eq("kind", "participant").eq("status", "Pending").order("created_at");
-  if (r.error) { $("individual-tbody").innerHTML = '<tr><td colspan="6" class="muted center">Could not load claims.</td></tr>'; return; }
-  $("individual-tbody").innerHTML = r.data.map(function (x) {
+  if (r.error) { $("individual-tbody").innerHTML = '<tr><td colspan="6" class="muted center">Could not load claims: ' + E(r.error.message) + '</td></tr>'; return; }
+  $("individual-tbody").innerHTML = (r.data || []).map(function (x) {
     return "<tr><td>" + new Date(x.created_at).toLocaleDateString("en-GB") + "</td>"
       + "<td><b>" + E(x.claimant_name) + "</b><br><small>" + E(x.claimant_phone) + "</small></td>"
       + "<td><b>UGX " + n(x.amount) + "</b></td><td>" + E(x.method) + "</td><td><code>" + E(x.txn_ref) + "</code></td>"
       + '<td><button class="sbtn g" data-act="ap-ind" data-id="' + E(x.id) + '">Approve</button><button class="sbtn r" data-act="rej" data-id="' + E(x.id) + '">Reject</button></td></tr>';
   }).join("") || '<tr><td colspan="6" class="muted center">No pending individual claims.</td></tr>';
 }
+
+// ---------- PARISH BANK SLIPS (all statuses, filterable) ----------
 async function loadParishClaims() {
-  var r = await HDYC.sb.from("claims").select("*").eq("kind", "parish").eq("status", "Pending").order("created_at");
-  if (r.error) { $("parish-tbody").innerHTML = '<tr><td colspan="6" class="muted center">Could not load slips.</td></tr>'; return; }
-  $("parish-tbody").innerHTML = r.data.map(function (x) {
-    var slip = x.receipt_url ? '<a href="' + E(x.receipt_url) + '" target="_blank" rel="noopener" class="sbtn">View slip</a>' : "";
+  var q = HDYC.sb.from("claims").select("*").eq("kind", "parish").order("created_at", { ascending: false });
+  if (PARISH_FILTER !== "all") q = q.eq("status", PARISH_FILTER);
+  var r = await q;
+  if (r.error) {
+    $("parish-tbody").innerHTML = '<tr><td colspan="7" class="muted center" style="padding:20px">Could not load slips: ' + E(r.error.message) + '</td></tr>';
+    if ($("p-count")) $("p-count").textContent = "";
+    return;
+  }
+  var rows = r.data || [];
+  if ($("p-count")) $("p-count").textContent = rows.length + " shown";
+  $("parish-tbody").innerHTML = rows.map(function (x) {
+    var slip = x.receipt_url ? '<a href="' + E(x.receipt_url) + '" target="_blank" rel="noopener" class="sbtn">View slip</a> ' : "";
+    var btns = x.status === "Pending"
+      ? '<button class="sbtn g" data-act="ap-par" data-id="' + E(x.id) + '">Approve</button> ' +
+        '<button class="sbtn r" data-act="rej" data-id="' + E(x.id) + '">Reject</button>'
+      : "";
+    var badgeCls = x.status === "Verified" ? "ok" : x.status === "Rejected" ? "bad" : "warn";
     return "<tr><td>" + new Date(x.created_at).toLocaleDateString("en-GB") + "</td><td><b>" + E(x.parish_name) + "</b></td><td>" + E(x.claimant_name) + "</td>"
       + "<td><b>UGX " + n(x.amount) + "</b></td><td><code>" + E(x.txn_ref) + "</code></td>"
-      + "<td>" + slip + '<button class="sbtn g" data-act="ap-par" data-id="' + E(x.id) + '">Approve</button><button class="sbtn r" data-act="rej" data-id="' + E(x.id) + '">Reject</button></td></tr>';
-  }).join("") || '<tr><td colspan="6" class="muted center">No pending parish slips.</td></tr>';
+      + '<td><span class="badge ' + badgeCls + '">' + E(x.status) + '</span></td>'
+      + "<td>" + slip + btns + "</td></tr>";
+  }).join("") || '<tr><td colspan="7" class="muted center" style="padding:20px">No parish bank slips match this filter. If you submitted one and it does not appear here, the Admin/Treasurer read policy on <code>claims</code> is missing — run the RLS policy from the SQL editor.</td></tr>';
 }
+
+// filter buttons for parish slips
+var pf = document.getElementById("p-filters");
+if (pf) pf.addEventListener("click", function (e) {
+  var b = e.target.closest("[data-f]"); if (!b) return;
+  document.querySelectorAll("#p-filters [data-f]").forEach(function (x) { x.classList.toggle("y", x === b); });
+  PARISH_FILTER = b.dataset.f;
+  loadParishClaims();
+});
+
 async function loadPrizes() {
   var r = await HDYC.sb.from("game_winners").select("*, participants(full_name, phone)").eq("status", "Unclaimed");
+  if (r.error) { $("prize-list").innerHTML = '<p class="muted small center">Could not load game_winners: ' + E(r.error.message) + '</p>'; return; }
   $("prize-list").innerHTML = (r.data || []).map(function (p) {
     var pp = p.participants || {};
     return '<div style="border-bottom:1px solid var(--line);padding:10px 0;display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>' + E(pp.full_name || "") + "</b> · " + E(pp.phone || "")
       + '<br><small class="muted">Prize: ' + E(p.prize_name) + " | Code: <b>" + E(p.prize_code) + '</b></small></div><button class="sbtn g" data-act="prize" data-id="' + E(p.id) + '">Mark paid</button></div>';
   }).join("") || '<p class="muted small center">No unclaimed game prizes.</p>';
 }
+
 var HIST = [];
 async function loadHistory() {
   var r = await HDYC.sb.from("claims").select("*").neq("status", "Pending").order("created_at", { ascending: false }).limit(100);
   if (r.error) return;
-  HIST = r.data;
+  HIST = r.data || [];
   $("history-tbody").innerHTML = HIST.map(function (x, i) {
     var title = x.kind === "parish" ? x.parish_name : x.claimant_name;
     var rc = x.status === "Verified" ? '<button class="sbtn y" data-act="rcpt" data-i="' + i + '">Receipt</button>' : "";
@@ -258,7 +293,6 @@ async function loadHistory() {
   }).join("") || '<tr><td colspan="7" class="muted center">No history yet.</td></tr>';
 }
 
-// ---------- receipts ----------
 function receiptHTML(x) {
   var no = "HDYC27-R-" + String(x.id).replace(/[^A-Za-z0-9]/g, "").slice(-6).toUpperCase();
   var who = x.kind === "parish" ? (x.parish_name || "") : (x.claimant_name || "");
@@ -278,7 +312,6 @@ function receiptHTML(x) {
     + '<p style="font-size:8pt;color:#555;text-align:center;margin-top:12px">Thank you. Keep this receipt for your records.</p></div>';
 }
 
-// ---------- actions ----------
 async function approveIndividual(id) {
   if (busy[id]) return; busy[id] = true;
   try {
@@ -291,9 +324,9 @@ async function approveIndividual(id) {
     if (!reg) {
       var pq = await HDYC.sb.from("participants").select("reg_number,phone").eq("phone", ph).limit(2);
       if (pq.data && pq.data.length === 1) { reg = pq.data[0].reg_number; ph = pq.data[0].phone; }
-      else if (pq.data && pq.data.length > 1) { alert("More than one participant uses " + ph + ". Record this payment from the Command Center by registration number, then reject or leave this claim."); return; }
+      else if (pq.data && pq.data.length > 1) { alert("More than one participant uses " + ph + ". Record this payment from the Command Center by registration number."); return; }
     }
-    if (!reg) { alert("No participant found with phone " + ph + ". Nothing was recorded. Record it from the Command Center by registration number."); return; }
+    if (!reg) { alert("No participant found with phone " + ph + ". Record it from the Command Center by registration number."); return; }
 
     var pay = await HDYC.sb.rpc("record_payment", { p_reg: reg, p_amount: Number(x.amount), p_method: x.method || "Mobile Money", p_reference: x.txn_ref, p_note: "Approved via Treasury by " + ME });
     if (pay.error) { alert("The payment could not be recorded: " + pay.error.message + "\nThe claim stays Pending."); return; }
@@ -301,7 +334,7 @@ async function approveIndividual(id) {
     var up = await HDYC.sb.from("claims").update({ status: "Verified", verified_by: ME }).eq("id", id).eq("status", "Pending");
     if (up.error) alert("Payment was recorded, but the claim could not be marked Verified: " + up.error.message);
     HDYC.toast("Payment approved and recorded", "ok");
-    HDYC.sms("paid", reg, ph);
+    if (window.HDYC && HDYC.sms) HDYC.sms("paid", reg, ph);
     loadKPIs(); loadIndividualClaims();
   } finally { busy[id] = false; }
 }
@@ -311,7 +344,12 @@ async function approveParish(id) {
     if (!confirm("Confirm you have seen this slip and the money on the bank statement?")) return;
     var up = await HDYC.sb.from("claims").update({ status: "Verified", verified_by: ME }).eq("id", id).eq("status", "Pending");
     if (up.error) { alert("Could not approve: " + up.error.message); return; }
-    HDYC.toast("Parish slip approved", "ok"); loadKPIs(); loadParishClaims();
+    HDYC.toast("Parish slip approved", "ok");
+    loadKPIs(); loadParishClaims();
+    if (PARISH_FILTER === "Pending" && $("p-filters")) {
+      var allBtn = document.querySelector('#p-filters [data-f="all"]');
+      if (allBtn) { document.querySelectorAll("#p-filters [data-f]").forEach(function(x){ x.classList.toggle("y", x===allBtn); }); PARISH_FILTER = "all"; loadParishClaims(); }
+    }
   } finally { busy[id] = false; }
 }
 async function rejectClaim(id) {
@@ -342,7 +380,6 @@ document.addEventListener("click", function (e) {
   else if (a === "rcpt") printHTML(receiptHTML(HIST[+b.dataset.i]));
 });
 
-// ---------- exports ----------
 $("h-csv").onclick = async function () {
   try {
     var rows = await fetchAll(function () { return HDYC.sb.from("claims").select("*").neq("status", "Pending").order("created_at", { ascending: false }); });
@@ -357,7 +394,6 @@ $("p-csv").onclick = async function () {
   } catch (e) { HDYC.toast("Export failed: " + e.message, "err"); }
 };
 
-// ---------- daily closing ----------
 $("c-load").onclick = loadClosing;
 async function loadClosing() {
   var d = $("c-date").value; if (!d) return;
@@ -368,7 +404,7 @@ async function loadClosing() {
     var don = await fetchAll(function () { return HDYC.sb.from("donations").select("*").eq("status", "Verified").gte("created_at", start.toISOString()).lt("created_at", end.toISOString()); });
     var par = await fetchAll(function () { return HDYC.sb.from("claims").select("*").eq("kind", "parish").eq("status", "Verified").gte("created_at", start.toISOString()).lt("created_at", end.toISOString()); });
   } catch (e) {
-    $("c-out").innerHTML = '<div class="alert err">Could not build the report: ' + E(e.message || e) + '. If this says a column is missing, tell me the columns of the <b>payments</b> table.</div>'; return;
+    $("c-out").innerHTML = '<div class="alert err">Could not build the report: ' + E(e.message || e) + '</div>'; return;
   }
   var by = {}, total = 0;
   pays.forEach(function (x) { var m = x.method || "Unknown"; by[m] = by[m] || { c: 0, s: 0 }; by[m].c++; by[m].s += Number(x.amount || 0); total += Number(x.amount || 0); });
