@@ -30,10 +30,16 @@ table.t{width:100%;border-collapse:collapse;font-size:.88rem}table.t th,table.t 
 .cd{width:96mm;height:130mm;box-sizing:border-box;border:.25mm dashed #888;position:relative;overflow:hidden;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#111;text-align:center}
 .cd.empty{border:0}
 .cd .hole{position:absolute;top:2.5mm;left:50%;width:9mm;height:3mm;margin-left:-4.5mm;border:.3mm solid #999;border-radius:2mm}
-.cd .hd{display:flex;align-items:center;justify-content:center;gap:2.5mm;padding:6.5mm 3mm 2mm}
-.cd .hd img{width:11mm;height:11mm;object-fit:contain}
-.cd .hd div{font-size:6.5pt;line-height:1.25;font-weight:bold;text-align:left;text-transform:uppercase}
-.cd .hd div b{display:block;color:#c0392b;font-size:7.5pt}
+
+/* ---- card header: logos + diocese text (renamed from .hd so site.js cannot hide it) ---- */
+.cd .chd{display:flex;align-items:center;justify-content:center;gap:2.5mm;padding:7mm 3mm 2mm;background:#fff;color:#111;border:0;position:static;text-align:center}
+.cd .chd .lbadge{width:13mm;height:13mm;border-radius:50%;border:.5mm solid #c9a227;background:#fff;padding:1mm;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}
+.cd .chd .lbadge img{width:100%;height:100%;object-fit:contain;border-radius:50%;display:block}
+.cd .chd .htxt{font-size:6pt;line-height:1.22;font-weight:800;text-transform:uppercase;color:#111}
+.cd .chd .htxt span{display:block}
+.cd .chd .htxt b{display:block;color:#c0392b;font-size:7.4pt}
+.cd .chd .htxt small{display:block;font-size:5.4pt;color:#555;font-weight:600;letter-spacing:.3mm;margin-top:.4mm}
+
 .cd .panel{background:var(--c);padding:2.5mm 6mm 2.5mm;margin-top:1mm}
 .cd .box{background:#fff;border-radius:4.5mm;padding:2mm 2.5mm 1.8mm}
 .cd .cat{font-family:Georgia,serif;font-size:16pt;font-weight:800;color:var(--t,var(--c));display:inline-block;padding-bottom:.8mm;border-bottom:.6mm solid #c9a227;margin-bottom:1.6mm}
@@ -42,14 +48,14 @@ table.t{width:100%;border-collapse:collapse;font-size:.88rem}table.t th,table.t 
 .cd .nm>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .cd .nm.parish{border-style:dashed;border-width:.3mm;font-size:7.5pt;font-weight:700;color:#333;letter-spacing:.3mm}
 .cd .nm.nm2{height:7mm;font-size:5.5pt;color:#555;font-weight:500}
-.cd .qr img{width:31mm;height:31mm;display:block;margin:0 auto;image-rendering:pixelated}
+.cd .qr img{width:30mm;height:30mm;display:block;margin:0 auto;image-rendering:pixelated}
 .cd .cc{font-size:8pt;font-weight:bold;letter-spacing:.4mm;margin-top:1mm}
 .cd .th{color:var(--th,#fff);font-size:7pt;margin-top:2.5mm;font-style:italic;line-height:1.3}
 .cd .th small{display:block;font-style:normal;font-size:6pt;letter-spacing:.4mm;margin-top:.8mm}
-.cd .ft{font-size:6.2pt;color:#444;margin-top:2mm;letter-spacing:.3mm;font-weight:bold}
+.cd .cft{font-size:6.2pt;color:#444;margin-top:2mm;letter-spacing:.3mm;font-weight:bold;background:transparent;border:0;padding:0;position:static;text-align:center}
 .cd .pat{height:3mm;margin-top:1mm;background:repeating-linear-gradient(135deg,#c9a227 0 1.6mm,#fff 1.6mm 2.4mm,var(--c) 2.4mm 5mm)}
 .cd.bk{text-align:left}
-.cd.bk .hd{justify-content:center;padding-top:6.5mm}
+.cd.bk .chd{padding-top:7mm}
 .cd.bk .bt{text-align:center;font-size:7pt;font-weight:bold;letter-spacing:.9mm;margin:1.6mm 8mm 0}
 .cd.bk .gold{height:.8mm;background:#c9a227;margin:1.4mm 6mm 2mm}
 .cd.bk .gl{font-size:6.6pt;font-weight:bold;letter-spacing:.5mm;color:#c0392b;margin:0 8mm 1mm}
@@ -68,11 +74,15 @@ table.t{width:100%;border-collapse:collapse;font-size:.88rem}table.t th,table.t 
 .cd.bk .bc div{font-size:7.5pt;font-weight:bold;letter-spacing:1mm;margin-top:.6mm}
 .cd.bk .lf{position:absolute;left:6mm;right:6mm;bottom:4mm;background:#111;color:#fff;font-size:6pt;padding:2mm;text-align:center;line-height:1.35}
 .cd.bk .lf b{font-size:6.6pt}
+
 @media print{
   @page{size:A4;margin:0}
   body.printing>*:not(#sheet){display:none!important}
   body.printing{margin:0;background:#fff}
   body.printing #sheet{display:block!important}
+  /* beat any global print rules from site.js */
+  body.printing #sheet .cd .chd{display:flex!important;position:static!important;background:#fff!important;color:#111!important;border:0!important}
+  body.printing #sheet .cd .cft{display:block!important;position:static!important;background:transparent!important;color:#444!important;padding:0!important;border:0!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
@@ -187,6 +197,8 @@ async function preloadLogos() {
   LOGO_YOUTH = await toDataURL('/assets/logo-youth.jpg');
 }
 await preloadLogos();
+var DYC_SRC = LOGO_DYC || '/assets/logo-dyc.jpg';
+var YOUTH_SRC = LOGO_YOUTH || '/assets/logo-youth.jpg';
 
 var CATS = {
   "Participant":     { label: "PARTICIPANT",         color: "#1f8f4e", tc: "#1f8f4e", f2: "PARISH" },
@@ -229,15 +241,14 @@ function barcode(code) {
     return sv.outerHTML;
   } catch (e) { return ""; }
 }
-var HEAD = '<div class="hd">'
-  + (LOGO_DYC ? '<img src="' + LOGO_DYC + '" alt="">' : '')
-  + '<div>Hoima Catholic Diocese<b>Diocesan Youth Conference 2027</b></div>'
-  + (LOGO_YOUTH ? '<img src="' + LOGO_YOUTH + '" alt="">' : '')
+
+/* NYC-style top header: circular DYC logo | diocese text | circular Youth Apostolate logo */
+var HEAD = '<div class="chd">'
+  + '<div class="lbadge"><img src="' + DYC_SRC + '" alt="DYC" onerror="this.style.display=\'none\'"></div>'
+  + '<div class="htxt"><span>Hoima Catholic Diocese</span><b>Diocesan Youth Conference 2027</b><small>Diocesan Youth Apostolate</small></div>'
+  + '<div class="lbadge"><img src="' + YOUTH_SRC + '" alt="Youth" onerror="this.style.display=\'none\'"></div>'
   + '</div>';
-var HEAD1 = '<div class="hd">'
-  + (LOGO_DYC ? '<img src="' + LOGO_DYC + '" alt="">' : '')
-  + '<div>Hoima Catholic Diocese<b>Diocesan Youth Conference 2027</b></div>'
-  + '</div>';
+var HEAD1 = HEAD;
 
 function front(c, cat) {
   var k = CATS[cat], title = k.label, tsz = title.length > 14 ? "12pt" : "15pt";
@@ -247,7 +258,7 @@ function front(c, cat) {
     + '<div class="pat"></div><div class="panel" style="margin-top:0"><div class="box"><div class="cat" style="font-size:' + tsz + '">' + E(title) + "</div>" + lbl + boxes
     + '<div class="qr"><img alt="QR" src="' + qrURL(c.qr_token) + '"></div><div class="cc">' + E(c.card_code) + "</div></div>"
     + '<div class="th">“Take Courage, I Have Overcome the World”<small>JOHN 16:33</small></div></div>'
-    + '<div class="ft">5–9 JAN 2027 · MPASAANA PARISH, KIBAALE</div></div>';
+    + '<div class="cft">5–9 JAN 2027 · MPASAANA PARISH, KIBAALE</div></div>';
 }
 function back(c) {
   var cts = (HDYC.contacts || []).slice(0, 4);
