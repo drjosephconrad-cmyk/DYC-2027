@@ -254,21 +254,20 @@ $("pay").onclick = async function () {
 $("assign").onclick = async function () {
   var regs = Object.keys(SEL).filter(function (k) { return SEL[k]; });
   if (!regs.length) return msg('<div class="warnbox">Select the people who should get cards.</div>');
-  var unpaid = DATA.people.filter(function (p) { return SEL[p.reg_number] && p.balance > 0; }).length;
-  if (unpaid && !confirm(unpaid + " of the selected people have not fully paid. Give them cards anyway?")) return;
   this.disabled = true; msg('<p class="small muted">Assigning cards…</p>');
   var r = await HDYC.sb.rpc("assign_cards_bulk", { p_regs: regs });
   this.disabled = false;
   var d = r.data;
   if (r.error || !d || d.error) {
-    var t = d && d.error === "not_enough_cards" ? "Not enough blank cards: " + E(d.detail) : E((r.error && r.error.message) || (d && d.error) || "Error");
+    var t = d && d.error === "no_card" ? "No blank card available: " + E(d.detail) + ". Nothing was assigned." : E((r.error && r.error.message) || (d && d.error) || "Error");
     return msg('<div class="errbox">' + t + "</div>");
   }
   var a = d.assigned || [];
-  if (!a.length) return msg('<div class="warnbox">Everyone selected already has a card (' + d.skipped_already_have_card + ").</div>");
+  var skipNote = (d.skipped_unpaid ? " " + d.skipped_unpaid + " not paid yet, skipped." : "");
+  if (!a.length) return msg('<div class="warnbox">No cards assigned. ' + (d.skipped_already_have_card || 0) + " already have a card." + skipNote + "</div>");
   var by = {}; a.forEach(function (x) { (by[x.category] = by[x.category] || []).push(x.card_code); });
   var ranges = Object.keys(by).map(function (c) { var l = by[c].sort(); return "<b>" + E(c) + "</b>: " + E(l[0]) + (l.length > 1 ? " to " + E(l[l.length - 1]) : "") + " (" + l.length + " cards)"; }).join("<br>");
-  msg('<div class="okbox">✔ ' + a.length + " cards assigned" + (d.skipped_already_have_card ? " (" + d.skipped_already_have_card + " already had one)" : "") + ".<br>" + ranges
+  msg('<div class="okbox">✔ ' + a.length + " cards assigned" + (d.skipped_already_have_card ? " (" + d.skipped_already_have_card + " already had one)" : "") + "." + skipNote + "<br>" + ranges
     + '<div class="btn-row" style="justify-content:flex-start;margin-top:10px"><button class="sbtn" id="slip" type="button">🖨️ Print packet slip</button></div></div>');
   var rows = a.slice().sort(function (x, y) { return x.card_code < y.card_code ? -1 : 1; }).map(function (x, i) { return "<tr><td>" + (i + 1) + "</td><td>" + E(x.card_code) + "</td><td>" + E(x.full_name) + "</td><td>" + E(x.reg_number) + "</td><td>" + E(x.category) + "</td></tr>"; }).join("");
   $("slip").onclick = function () {
