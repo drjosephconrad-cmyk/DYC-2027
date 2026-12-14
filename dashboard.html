@@ -374,7 +374,7 @@ function renderRegs() {
     
     return "<tr>"
       + "<td><b>" + HDYC.esc(x.reg_number) + "</b></td>"
-      + "<td>" + HDYC.esc(x.full_name) + "</td>"
+            + '<td><a href="/participant.html?reg=' + encodeURIComponent(x.reg_number) + '" style="color:var(--navy);font-weight:700;text-decoration:underline">' + HDYC.esc(x.full_name) + '</a></td>'
       + '<td><span class="badge" style="background:#e6eefb;color:var(--navy-2)">' + HDYC.esc(x.role || "Participant") + '</span></td>'
       + "<td>" + HDYC.esc(x.parish||"") + "</td>"
       + "<td>" + HDYC.esc(x.hostel||"—") + "</td>"
