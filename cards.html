@@ -39,19 +39,38 @@ table.t{width:100%;border-collapse:collapse;font-size:.88rem}table.t th,table.t 
 .cd .nm{border:.4mm solid #111;border-radius:2mm;height:12mm;text-align:left;padding:1mm 2mm;font-size:6pt;color:#888;margin-bottom:2.5mm}
 .cd .qr img{width:40mm;height:40mm;display:block;margin:0 auto;image-rendering:pixelated}
 .cd .cc{font-size:8pt;font-weight:bold;letter-spacing:.4mm;margin-top:1.2mm}
-.cd .th{color:#fff;font-size:7pt;margin-top:3mm;font-style:italic;line-height:1.3}
+.cd .th{color:var(--th,#fff);font-size:7pt;margin-top:3mm;font-style:italic;line-height:1.3}
 .cd .th small{display:block;font-style:normal;font-size:6pt;letter-spacing:.4mm;margin-top:1mm}
 .cd .ft{font-size:6.3pt;color:#444;margin-top:3mm;letter-spacing:.3mm;font-weight:bold}
+.cd .pat{height:3.2mm;margin-top:1mm;background:repeating-linear-gradient(135deg,#c9a227 0 1.6mm,#fff 1.6mm 2.4mm,var(--c) 2.4mm 5mm)}
 .cd.bk{text-align:left}
-.cd.bk .hd{justify-content:center}
-.cd.bk .bt{text-align:center;font-size:7.5pt;font-weight:bold;letter-spacing:.5mm;padding-bottom:2mm;border-bottom:.7mm solid #c9a227;margin:1mm 8mm 3mm}
-.cd.bk ul{margin:0;padding:0 8mm 0 12mm;font-size:7.2pt;line-height:1.35}.cd.bk li{margin-bottom:1.6mm}
-.cd.bk .em{font-size:7pt;font-weight:bold;letter-spacing:.4mm;color:#c0392b;margin:3mm 8mm 1mm}
-.cd.bk .ph{font-size:10pt;font-weight:bold;margin:0 8mm}
-.cd.bk .wr{display:flex;gap:3mm;margin:3mm 8mm 0}.cd.bk .wr div{flex:1;border:.35mm solid #111;border-radius:1.5mm;height:9mm;font-size:6pt;color:#777;padding:.8mm 1.5mm}
-.cd.bk .bc{margin:3mm 8mm 0;text-align:center}.cd.bk .bc svg{width:100%;height:11mm}
-.cd.bk .bc div{font-size:8pt;font-weight:bold;letter-spacing:.8mm;margin-top:1mm}
-.cd.bk .lf{position:absolute;left:6mm;right:6mm;bottom:5mm;background:#111;color:#fff;font-size:6.3pt;padding:2mm;text-align:center;line-height:1.35}
+.cd.bk .hd{justify-content:center;padding-top:9mm}
+.cd.bk .bt{text-align:center;font-size:7pt;font-weight:bold;letter-spacing:.9mm;margin:2mm 8mm 0}
+.cd.bk .gold{height:.8mm;background:#c9a227;margin:1.6mm 6mm 2.4mm}
+.cd.bk .gl{font-size:6.8pt;font-weight:bold;letter-spacing:.5mm;color:#c0392b;margin:0 8mm 1.2mm}
+.cd.bk ul{list-style:none;margin:0;padding:0 8mm}
+.cd.bk li{position:relative;padding-left:4mm;font-size:6.9pt;line-height:1.32;margin-bottom:1.5mm}
+.cd.bk li:before{content:"";position:absolute;left:0;top:1.2mm;width:1.7mm;height:1.7mm;border-radius:50%;background:#c0392b}
+.cd.bk .row2{display:flex;justify-content:space-between;align-items:flex-start;gap:3mm;margin:2.2mm 8mm 0}
+.cd.bk .em .lab{font-size:6.6pt;font-weight:bold;letter-spacing:.5mm;color:#c0392b;margin-bottom:1mm}
+.cd.bk .em .ph{font-size:10.5pt;font-weight:bold;line-height:1.3}
+.cd.bk .em .sm{font-size:6.6pt;margin-top:1mm;color:#222}
+.cd.bk .qq{text-align:center;flex:none;width:25mm}
+.cd.bk .qq img{width:21mm;height:21mm;display:block;margin:0 auto;image-rendering:pixelated}
+.cd.bk .qq div{font-size:5pt;font-weight:bold;letter-spacing:.2mm;margin-top:.8mm;line-height:1.25}
+.cd.bk .bc{margin:2.6mm 8mm 0;text-align:center}.cd.bk .bc svg{width:100%;height:10mm}
+.cd.bk .bc div{font-size:8pt;font-weight:bold;letter-spacing:1mm;margin-top:.8mm}
+.cd.bk .lf{position:absolute;left:6mm;right:6mm;bottom:5mm;background:#111;color:#fff;font-size:6.2pt;padding:2.2mm;text-align:center;line-height:1.4}
+.cd.bk .lf b{font-size:6.8pt}
+.cd .cat{color:var(--t,var(--c))}
+.cd .lbl{font-size:11pt;font-weight:800;letter-spacing:.3mm;color:#111;margin:-0.5mm 0 1.6mm;line-height:1.15}
+.cd .nm{height:10mm;margin-bottom:1.8mm}
+.cd .nm2{height:8mm;font-size:5.6pt}
+.cd .qr img{width:35mm;height:35mm}
+.cd .box{padding:2.4mm 3mm 2mm}
+.cd.bk .em .ph{display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-size:9pt;line-height:1.45}
+.cd.bk .em .ph span{font-size:6pt;font-weight:normal;color:#444}
+.cd.bk .em{flex:1;min-width:0}
 @media print{
   @page{size:A4;margin:0}
   body.printing>*:not(#sheet){display:none!important}
@@ -107,6 +126,12 @@ table.t{width:100%;border-collapse:collapse;font-size:.88rem}table.t th,table.t 
       <div class="btn-row" style="justify-content:flex-start;margin-top:10px"><button class="btn btn-gold" id="g-make" type="button">Generate cards</button></div>
       <div id="g-out"></div>
     </div>
+    <div class="card" style="margin-top:12px" id="ld-card">
+      <h3 style="margin-top:0">Youth Leader cards (blue, one set per parish)</h3>
+      <p class="small muted">Each card is printed with the parish name. There are <b id="ld-pc">…</b> parishes in the system.</p>
+      <div class="row"><label class="small" style="flex:none">Cards per parish</label><input id="ld-per" type="number" min="1" max="10" value="2" style="max-width:90px"><button class="sbtn" id="ld-make" type="button">Create for all parishes</button></div>
+      <div id="ld-out"></div>
+    </div>
     <div class="card" style="margin-top:12px">
       <h3 style="margin-top:0">Reprint blank cards</h3>
       <div class="row"><select id="r-cat"><option>Participant</option><option>Youth Leader</option><option>Organizing Team</option><option>Clergy</option></select><button class="sbtn" id="r-load" type="button">Load blank cards</button></div>
@@ -143,13 +168,13 @@ var s = await HDYC.sb.auth.getSession();
 if (!s.data.session) { location.href = "/signin.html#team"; return; }
 var role = (await HDYC.sb.rpc("get_my_role")).data || "";
 if (role !== "Admin" && role !== "Protocol") { alert("Only Admin and Protocol can manage cards."); location.href = "/dashboard.html"; return; }
-if (role !== "Admin") $("gen-card").classList.add("hidden");
+if (role !== "Admin") { $("gen-card").classList.add("hidden"); $("ld-card").classList.add("hidden"); }
 
 var CATS = {
-  "Participant":     { label: "PARTICIPANT",     color: "#1f8f4e" },
-  "Youth Leader":    { label: "YOUTH LEADER",    color: "#b7791f" },
-  "Organizing Team": { label: "ORGANIZING TEAM", color: "#c0392b" },
-  "Clergy":          { label: "CLERGY",          color: "#6d28d9" }
+  "Participant":     { label: "PARTICIPANT",         color: "#1f8f4e", tc: "#1f8f4e", f2: "PARISH" },
+  "Youth Leader":    { label: "YOUTH LEADER",        color: "#1d4ed8", tc: "#1d4ed8", f2: "" },
+  "Organizing Team": { label: "OFFICIAL",            color: "#c0392b", tc: "#c0392b", f2: "ROLE (e.g. Admin, Protocol, Usher)" },
+  "Clergy":          { label: "PRIESTS & RELIGIOUS", color: "#c9a227", tc: "#8a6d00", th: "#2b2200", f2: "PARISH" }
 };
 function catOf(r) {
   r = String(r || "").toLowerCase();
@@ -170,8 +195,8 @@ $("tabs").onclick = function (e) {
 };
 
 // ---------- card artwork ----------
-function qrURL(token) {
-  var q = qrcode(0, "M"); q.addData("HDYC27:" + token); q.make();
+function qrURL(token, raw) {
+  var q = qrcode(0, "M"); q.addData(raw ? token : "HDYC27:" + token); q.make();
   var n = q.getModuleCount(), cell = 5, tot = cell * n, c = document.createElement("canvas");
   c.width = tot; c.height = tot; var g = c.getContext("2d");
   g.fillStyle = "#fff"; g.fillRect(0, 0, tot, tot); g.fillStyle = "#000";
@@ -187,26 +212,32 @@ function barcode(code) {
   } catch (e) { return ""; }
 }
 var HEAD = '<div class="hd"><img src="/assets/logo-dyc.jpg" alt=""><div>Hoima Catholic Diocese<b>Diocesan Youth Conference 2027</b></div><img src="/assets/logo-youth.jpg" alt=""></div>';
+var HEAD1 = '<div class="hd"><img src="/assets/logo-dyc.jpg" alt=""><div>Hoima Catholic Diocese<b>Diocesan Youth Conference 2027</b></div></div>';
 function front(c, cat) {
-  var k = CATS[cat];
-  return '<div class="cd" style="--c:' + k.color + '"><div class="hole"></div>' + HEAD
-    + '<div class="panel"><div class="box"><div class="cat">' + k.label + '</div><div class="nm">NAME</div>'
-    + '<div class="qr"><img alt="QR" src="' + qrURL(c.qr_token) + '"></div><div class="cc">' + E(c.card_code) + '</div></div>'
+  var k = CATS[cat], title = k.label, tsz = title.length > 14 ? "12.5pt" : "16pt";
+  var boxes = '<div class="nm">NAME</div>' + (k.f2 ? '<div class="nm nm2">' + k.f2 + "</div>" : "");
+  var lbl = c.label ? '<div class="lbl">' + E(String(c.label).toUpperCase()) + "</div>" : "";
+  return '<div class="cd" style="--c:' + k.color + ';--t:' + k.tc + ';--th:' + (k.th || '#fff') + '"><div class="hole"></div>' + HEAD
+    + '<div class="pat"></div><div class="panel" style="margin-top:0"><div class="box"><div class="cat" style="font-size:' + tsz + '">' + E(title) + "</div>" + lbl + boxes
+    + '<div class="qr"><img alt="QR" src="' + qrURL(c.qr_token) + '"></div><div class="cc">' + E(c.card_code) + "</div></div>"
     + '<div class="th">“Take Courage, I Have Overcome the World”<small>JOHN 16:33</small></div></div>'
     + '<div class="ft">5–9 JAN 2027 · MPASAANA PARISH, KIBAALE</div></div>';
 }
 function back(c) {
-  var phones = (HDYC.contacts || []).map(function (x) { return x[1]; }).slice(0, 2);
-  return '<div class="cd bk"><div class="hole"></div>' + HEAD
-    + '<div class="bt">PASS GUIDELINES</div><ul>'
+  var cts = (HDYC.contacts || []).slice(0, 4);
+  var portal = qrURL(location.origin + "/signin.html", true);
+  return '<div class="cd bk" style="--c:#0b1f3a"><div class="hole"></div>' + HEAD1
+    + '<div class="bt">PASS GUIDELINES</div><div class="gold"></div>'
+    + '<div class="gl">GUIDELINES</div><ul>'
     + '<li>This pass is personal: it admits the person named on the front and nobody else.</li>'
     + '<li>Wear it where it can be seen, all week, inside the venue and at every meal.</li>'
     + '<li>The code is scanned at the gate, at meals and at sessions. Keep it flat and dry.</li>'
     + '<li>Show it whenever an official or an usher asks.</li></ul>'
-    + '<div class="em">EMERGENCY CONTACTS</div>' + phones.map(function (p) { return '<div class="ph">' + E(p) + "</div>"; }).join("")
-    + '<div class="wr"><div>PARISH</div><div>HOSTEL / ROOM</div></div>'
+    + '<div class="row2"><div class="em"><div class="lab">EMERGENCY CONTACTS</div>'
+    + cts.map(function (x) { return '<div class="ph"><span>' + E(x[0]) + "</span><b>" + E(String(x[1]).replace(/^(\d{4})(\d{3})(\d{3})$/, "$1 $2 $3")) + "</b></div>"; }).join("")
+    + '</div><div class="qq"><img alt="" src="' + portal + '"><div>SCAN TO OPEN<br>HDYC 2027 PORTAL</div></div></div>'
     + '<div class="bc">' + barcode(c.card_code) + "<div>" + E(c.card_code) + "</div></div>"
-    + '<div class="lf">Lost or found? Return this card to the Registration desk.<br>This card is not transferable and remains the property of HDYC 2027.</div></div>';
+    + '<div class="lf"><b>Lost or found? Return this card to the Registration desk.</b><br>This card is not transferable and remains the property of HDYC 2027.</div></div>';
 }
 function buildSheet(cards, cat) {
   var out = [];
@@ -257,11 +288,32 @@ $("g-make").onclick = async function () {
   $("g-csv").onclick = function () { downloadCodes(LAST.cards, LAST.cat, LAST.batch); };
 };
 
+// ---------- leader cards (one set per parish) ----------
+(async function () {
+  var r = await HDYC.sb.from("parishes").select("name", { count: "exact", head: true });
+  $("ld-pc").textContent = r.count == null ? "?" : r.count;
+})();
+var LASTL = null;
+$("ld-make").onclick = async function () {
+  var per = parseInt($("ld-per").value, 10);
+  if (!(per >= 1 && per <= 10)) return msg("ld-out", '<div class="warnbox">Enter a number from 1 to 10.</div>');
+  if (!confirm("Create " + per + " Youth Leader card(s) for EVERY parish (" + $("ld-pc").textContent + " parishes)?")) return;
+  this.disabled = true; msg("ld-out", '<p class="small muted">Creating…</p>');
+  var r = await HDYC.sb.rpc("create_leader_cards", { p_per_parish: per });
+  this.disabled = false;
+  if (r.error || !r.data || !r.data.ok) return msg("ld-out", '<div class="warnbox">Could not create: ' + E((r.error && r.error.message) || "unknown error") + "</div>");
+  if (!r.data.made) return msg("ld-out", '<div class="okbox">Every parish already has ' + per + " leader card(s). Nothing new was made.</div>");
+  LASTL = r.data.cards;
+  msg("ld-out", '<div class="okbox">✔ <b>' + r.data.made + "</b> leader cards created (batch " + E(r.data.batch) + "). That is " + Math.ceil(r.data.made / 4) + " sheets, double-sided, in parish order.</div>"
+    + '<div class="btn-row" style="justify-content:flex-start;margin-top:10px"><button class="btn btn-navy" id="ld-print" type="button">🖨️ Print now</button></div>' + preview(LASTL, "Youth Leader"));
+  $("ld-print").onclick = function () { printCards(LASTL, "Youth Leader"); };
+};
+
 // ---------- reprint blank ----------
 var BLANK = [];
 $("r-load").onclick = async function () {
   var cat = $("r-cat").value;
-  var r = await HDYC.sb.from("cards").select("card_code,qr_token,batch").eq("category", cat).eq("status", "Blank").order("card_code").limit(1000);
+  var r = await HDYC.sb.from("cards").select("card_code,qr_token,batch,label").eq("category", cat).eq("status", "Blank").order("card_code").limit(1000);
   if (r.error) return msg("r-out", '<div class="warnbox">' + E(r.error.message) + "</div>");
   BLANK = r.data || [];
   if (!BLANK.length) return msg("r-out", '<p class="small muted">No blank ' + E(cat) + " cards in stock.</p>");
@@ -321,15 +373,22 @@ $("a-q").oninput = function () {
 };
 $("a-res").addEventListener("click", function (e) {
   var b = e.target.closest("[data-link]"); if (!b || !curCard) return;
-  if (b.dataset.paid !== "1" && !confirm("This person has not fully paid yet. Give the card anyway?")) return;
   doLink(b.dataset.link, false, null);
 });
-async function doLink(reg, override, reason) {
-  var r = await HDYC.sb.rpc("link_card", { p_card: curCard.card_code, p_reg: reg, p_override: !!override, p_replace_reason: reason || null });
+async function doLink(reg, override, reason, allowUnpaid) {
+  var r = await HDYC.sb.rpc("link_card", { p_card: curCard.card_code, p_reg: reg, p_override: !!override, p_replace_reason: reason || null, p_allow_unpaid: !!allowUnpaid });
   var d = r.data;
   if (r.error || !d) return msg("a-msg", '<div class="warnbox">Error: ' + E((r.error && r.error.message) || "unknown") + "</div>");
   if (d.error === "category_mismatch") {
     if (confirm("This is a " + d.card + " card but the person is registered as " + d.person + ". Give it anyway?")) return doLink(reg, true, reason);
+    return;
+  }
+  if (d.error === "unpaid") {
+    if (role === "Admin" && confirm("This person has NOT paid (owes UGX " + (d.balance || 0).toLocaleString() + "). Admin override: give the card anyway?")) return doLink(reg, override, reason, true);
+    return msg("a-msg", '<div class="warnbox">Not paid yet. Send them to the Treasurer first. Cards are only given to paid people.</div>');
+  }
+  if (d.error === "parish_mismatch") {
+    if (confirm("This leader card is for " + d.card + " but the person is from " + d.person + ". Give it anyway?")) return doLink(reg, true, reason, allowUnpaid);
     return;
   }
   if (d.error === "person_has_card") {
