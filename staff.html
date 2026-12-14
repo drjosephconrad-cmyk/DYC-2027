@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff tools · HDYC 2027</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1f3a">
+<style>
+.tiles{display:grid;grid-template-columns:1fr;gap:12px;margin-top:16px}
+@media(min-width:600px){.tiles{grid-template-columns:1fr 1fr}}
+.tile{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:14px;padding:16px;text-decoration:none;color:inherit;box-shadow:var(--shadow)}
+.tile:active{transform:scale(.99)}
+.tile .ic{font-size:2rem;flex:none}.tile b{display:block;color:var(--navy);font-size:1.05rem}.tile span{font-size:.85rem;color:var(--muted)}
+.hero{background:var(--navy);color:#fff;border-radius:16px;padding:18px;border-bottom:4px solid var(--gold)}
+.hero h1{color:#fff;margin:0;font-size:1.4rem}.hero .r{display:inline-block;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 12px;font-size:.8rem;font-weight:700;margin-top:6px}
+</style>
+</head>
+<body data-page="staff">
+<header id="site-header"></header>
+<main class="section"><div class="container" style="max-width:760px">
+  <div class="hero"><h1 id="hi">Staff tools</h1><div class="r" id="role">Checking…</div>
+    <div style="margin-top:10px"><button class="btn btn-ghost" id="out" type="button" style="color:#fff;border-color:#fff">Sign out</button></div></div>
+  <div class="tiles" id="tiles"></div>
+  <p class="small muted" style="margin-top:16px">You only see the tools your role allows. Need more access? Ask the Admin.</p>
+</div></main>
+<footer id="site-footer"></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/site.js"></script>
+<script>
+(async function () {
+"use strict";
+var $ = function (i) { return document.getElementById(i); };
+if (!HDYC.sb) return;
+var s = await HDYC.sb.auth.getSession();
+if (!s.data.session) { location.href = "/signin.html#team"; return; }
+var uid = s.data.session.user.id;
+var role = (await HDYC.sb.rpc("get_my_role")).data || "";
+if (!role) {
+  var g = await HDYC.sb.from("gate_staff").select("user_id").eq("user_id", uid).limit(1);
+  if (g.data && g.data.length) role = "Gate";
+}
+if (!role) { alert("Your account has no staff role yet. Ask the Admin."); await HDYC.sb.auth.signOut(); location.href = "/signin.html"; return; }
+$("role").textContent = role + " · " + (s.data.session.user.email || "");
+$("out").onclick = async function () { await HDYC.sb.auth.signOut(); location.href = "/signin.html"; };
+
+var TOOLS = [
+  { href: "/registration.html", ic: "🪪", t: "Registration table", d: "Give a card to a person", r: ["Admin", "Protocol"] },
+  { href: "/desk.html", ic: "🏛️", t: "Parish payment desk", d: "Record fees, receipts, bulk cards", r: ["Admin", "Treasurer"] },
+  { href: "/treasury.html", ic: "💰", t: "Treasury", d: "Claims, closing report, receipts", r: ["Admin", "Treasurer"] },
+  { href: "/dashboard.html", ic: "📊", t: "Command Center", d: "Registrations, lodging, parishes, exports", r: ["Admin", "Treasurer", "Protocol", "Kitchen"] },
+  { href: "/scan.html", ic: "📷", t: "Scanner", d: "Gate, meals and sessions", r: ["Admin", "Protocol", "Kitchen", "Gate"] },
+  { href: "/cards.html", ic: "🖨️", t: "Cards: make, print, cancel", d: "Stock, batches, lost cards", r: ["Admin", "Protocol"] },
+  { href: "/badges.html", ic: "🏷️", t: "Named badges", d: "Print badges with names", r: ["Admin", "Protocol"] },
+  { href: "/kitchen.html", ic: "🍽️", t: "Kitchen", d: "Meal counts", r: ["Admin", "Kitchen"] }
+];
+var mine = TOOLS.filter(function (x) { return x.r.indexOf(role) > -1; });
+$("tiles").innerHTML = mine.map(function (x) {
+  return '<a class="tile" href="' + x.href + '"><div class="ic">' + x.ic + "</div><div><b>" + x.t + "</b><span>" + x.d + "</span></div></a>";
+}).join("");
+})();
+</script>
+</body>
+</html>
