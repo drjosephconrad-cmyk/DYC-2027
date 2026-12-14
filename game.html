@@ -171,7 +171,7 @@
     buttons.forEach(function (b) { if (+b.dataset.idx === d.correct_index) b.classList.add("correct"); });
 
     if (d.correct) {
-      $("feedback").innerHTML = '<span style="color:var(--ok)">✅ Correct! +10 Points</span>';
+      $("feedback").innerHTML = '<span style="color:var(--ok)">✅ Correct! +' + (d.points || 10) + ' Points</span>';
       if (window.confetti) confetti({ particleCount: 80, spread: 60, origin: { y: 0.7 }, colors: ["#c9a227", "#1f8f4e", "#ffffff"] });
       playSound("correct");
     } else {
