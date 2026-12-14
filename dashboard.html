@@ -66,6 +66,7 @@
     <button data-t="certs" style="color:#7c3aed">🎓 Certificates</button>
     <button data-t="comms" style="color:#0369a1">📱 SMS / WhatsApp</button>
     <button data-t="exports" style="color:#1f8f4e">⬇ Exports</button>
+    <button data-t="team">👥 Team</button>
   </div>
 
   <!-- CONTENT BLOCKS -->
@@ -163,9 +164,23 @@
         <div class="field"><textarea id="comms-msg" rows="3">Hello! Registration for DYC 2027 is officially open. Secure your spot here: https://hoima-diocesan-youth-conference-2027.netlify.app/register.html</textarea></div>
         <button class="btn btn-navy btn-block" id="btn-broadcast">Send Broadcast to Subscribers</button>
         <div id="msg-broadcast" style="margin-top:10px; font-weight:bold;"></div>
-      </div>
+        <div id="t-team" class="hidden">
+  <div class="card">
+    <h3>Organizing Team — by committee</h3>
+    <p class="small muted">Headcount vs expected, contact list, who has a login. Export one CSV per committee for WhatsApp groups and printed contact lists.</p>
+    <div id="team-summary" class="small" style="margin:8px 0"></div>
+    <div class="tbl-wrap" style="margin-top:8px"><table>
+      <thead><tr><th>Committee</th><th>Expected</th><th>Registered</th><th>Name</th><th>Role</th><th>Phone</th><th>Login?</th></tr></thead>
+      <tbody id="team-tbody"></tbody>
+    </table></div>
+    <div class="btn-row" style="justify-content:flex-start;margin-top:10px">
+      <button class="sbtn" id="team-csv" type="button">⬇ Export roster (CSV)</button>
     </div>
   </div>
+  </div>
+ </div>
+</div>
+</div>
 
 </div></main>
 <footer id="site-footer"></footer>
@@ -179,8 +194,46 @@
 
 <!-- SINGLE, CONSOLIDATED SCRIPT -->
 <script>
-document.addEventListener("DOMContentLoaded", function(){
-var $ = function(i){return document.getElementById(i);};
+document.addEventListener("DOMContentLoaded", function()
+                          // tab handler — add to the forEach list and loader calls
+if (b.dataset.t === "team") loadTeam();
+
+var TEAM = [];
+async function loadTeam() {
+  var r = await HDYC.sb.rpc("team_roster");
+  if (r.error) { $("team-tbody").innerHTML = '<tr><td colspan="7" class="muted">' + HDYC.esc(r.error.message) + '</td></tr>'; return; }
+  TEAM = r.data || [];
+  var byC = {}, order = [];
+  TEAM.forEach(function (t) {
+    var c = t.committee || "(unassigned)";
+    if (!byC[c]) { byC[c] = { expected: t.expected || 0, rows: [] }; order.push(c); }
+    byC[c].rows.push(t);
+  });
+  order.sort();
+  $("team-summary").innerHTML = order.map(function (c) {
+    var b = byC[c];
+    var cls = b.rows.length >= b.expected ? "ok" : "warn";
+    return '<span class="badge ' + cls + '" style="margin-right:6px">' + HDYC.esc(c) + " " + b.rows.length + "/" + b.expected + "</span>";
+  }).join("");
+  $("team-tbody").innerHTML = order.map(function (c) {
+    return byC[c].rows.map(function (t, i) {
+      return "<tr>"
+        + (i === 0 ? '<td rowspan="' + byC[c].rows.length + '"><b>' + HDYC.esc(c) + "</b></td><td rowspan=\"" + byC[c].rows.length + '">' + byC[c].expected + "</td><td rowspan=\"" + byC[c].rows.length + '">' + byC[c].rows.length + "</td>" : "")
+        + "<td>" + HDYC.esc(t.full_name) + "</td>"
+        + "<td>" + HDYC.esc(t.role || "Member") + "</td>"
+        + "<td>" + HDYC.esc(t.phone || "—") + "</td>"
+        + '<td>' + (t.has_login ? '<span class="badge ok">Yes</span>' : '<span class="badge warn">Roster only</span>') + "</td></tr>";
+    }).join("");
+  }).join("") || '<tr><td colspan="7" class="muted">No team members yet. Add them in Supabase → team_members (full_name, subcommittee, role, phone).</td></tr>';
+}
+$("team-csv").onclick = function () {
+  if (!TEAM.length) return;
+  var cols = ["committee","expected","full_name","role","phone","has_login","active"];
+  var txt = "\ufeff" + cols.join(",") + "\r\n" + TEAM.map(function (t) { return cols.map(function (c) { return csvCell(t[c], c); }).join(","); }).join("\r\n");
+  var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
+  a.download = "hdyc-team-roster.csv"; document.body.appendChild(a); a.click(); a.remove();
+};
+  {var $ = function(i){return document.getElementById(i);};
 if (!window.HDYC || !HDYC.sb) { alert("Database not connected."); return; }
 
 var P = [], PC = [], H = [], G = [];
