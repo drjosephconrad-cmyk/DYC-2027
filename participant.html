@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Participant · HDYC 2027</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1f3a">
+<style>
+.hidden{display:none!important}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.pgrid{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:900px){.pgrid{grid-template-columns:1.1fr .9fr}}
+.drow{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.93rem}
+.drow:last-child{border-bottom:0}
+.drow span{color:var(--muted)}
+.drow b{text-align:right}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.78rem;font-weight:700;margin-right:4px}
+.chip.ok{background:#dff5e8;color:#1f8f4e}
+.chip.warn{background:#fff0d6;color:#c77700}
+.chip.bad{background:#fde3e0;color:#c0392b}
+.chip.info{background:#e6eefb;color:#13305a}
+.big{font-size:1.35rem;font-weight:800;color:var(--navy)}
+.mrow{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.88rem}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
+.mbox{background:#fff;border-radius:14px;padding:22px;max-width:420px;width:100%}
+.prog{height:14px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0}
+.prog > div{height:100%;background:var(--gold)}
+.small{font-size:.85rem}.muted{color:var(--muted)}
+</style>
+</head>
+<body data-page="participant">
+<header id="site-header"></header>
+<main class="section"><div class="container" style="max-width:1000px">
+
+  <div class="top">
+    <div><h1 style="margin:0">Participant</h1><div class="small muted" id="sub">Enter a registration number</div></div>
+    <div><a class="btn btn-ghost dark" href="/dashboard.html" style="padding:8px 14px;font-size:.85rem">← Command Center</a></div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="reg" placeholder="Registration number (e.g. HDYC27-I-0001)" style="flex:1;min-width:180px">
+      <button class="btn btn-navy" id="go" type="button">Open</button>
+    </div>
+  </div>
+
+  <div id="msg"></div>
+  <div id="wrap" class="hidden"></div>
+
+</div></main>
+<footer id="site-footer"></footer>
+
+<div class="modal hidden" id="payModal"><div class="mbox">
+  <h3 style="margin-top:0">💵 Record payment</h3>
+  <p class="small muted" id="pay-sub"></p>
+  <div class="field"><label>Amount (UGX)</label><input id="p-amt" type="number" min="1"></div>
+  <div class="field"><label>Method</label><select id="p-method"><option>Cash</option><option>Mobile Money</option><option>Bank Transfer</option></select></div>
+  <div class="field"><label>Reference</label><input id="p-ref" placeholder="Receipt no., MoMo ID or slip no."></div>
+  <div class="btnrow"><button class="btn btn-gold" id="p-save" style="flex:1">Save</button><button class="btn btn-ghost dark" id="p-cancel" style="flex:1">Cancel</button></div>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/site.js"></script>
+<script>
+(function () {
+"use strict";
+var $ = function (i) { return document.getElementById(i); };
+var E = HDYC.esc;
+if (!window.HDYC || !HDYC.sb) { alert("Database not connected."); return; }
+
+var REG = (new URLSearchParams(location.search).get("reg") || "").trim().toUpperCase();
+var ROLE = "", DATA = null;
+
+function n(v) { return Number(v || 0).toLocaleString("en-UG"); }
+function dt(v) { return v ? new Date(v).toLocaleString("en-GB", { timeZone: "Africa/Kampala", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : ""; }
+function chip(t, cls) { return '<span class="chip ' + (cls || "info") + '">' + E(t) + "</span>"; }
+function drow(label, val) {
+  if (val === undefined || val === null || val === "") return "";
+  return '<div class="drow"><span>' + E(label) + "</span><b>" + E(String(val)) + "</b></div>";
+}
+
+async function init() {
+  var s = await HDYC.sb.auth.getSession();
+  if (!s.data.session) { location.href = "/signin.html#team"; return; }
+  var rq = await HDYC.sb.rpc("get_my_role");
+  ROLE = rq.data || "";
+  if (["Admin","Treasurer","Protocol"].indexOf(ROLE) === -1) {
+    alert("Only Admin, Treasurer or Protocol can open this page.");
+    location.href = "/dashboard.html"; return;
+  }
+  if (REG) $("reg").value = REG;
+  $("go").onclick = function () {
+    var v = $("reg").value.trim().toUpperCase();
+    if (v) location.href = "/participant.html?reg=" + encodeURIComponent(v);
+  };
+  $("reg").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); $("go").click(); }
+  });
+  if (REG) load(REG);
+}
+
+async function load(reg) {
+  $("msg").innerHTML = "";
+  $("wrap").classList.add("hidden");
+  var r = await HDYC.sb.rpc("participant_detail", { p_reg: reg });
+  if (r.error) { $("msg").innerHTML = '<div class="alert err">' + E(r.error.message) + "</div>"; return; }
+  if (!r.data || r.data.error) { $("msg").innerHTML = '<div class="alert err">Participant not found.</div>'; return; }
+  DATA = r.data;
+  render();
+}
+
+var PROFILE_FIELDS = [
+  ["phone", "Phone"], ["email", "Email"], ["gender", "Gender"], ["age", "Age"],
+  ["occupation", "Occupation"], ["occupation_category", "Occupation category"],
+  ["employer_or_school", "Employer / school"], ["skills", "Skills"], ["willing_to_mentor", "Willing to mentor"],
+  ["emergency_name", "Emergency contact"], ["emergency_phone", "Emergency phone"],
+  ["emergency_relationship", "Relationship"], ["special_needs", "Special needs"],
+  ["notes", "Notes"], ["note", "Note"]
+];
+
+function render() {
+  var d = DATA, p = d.participant || {};
+  var fee = Number(p.fee || 0), paid = Number(p.paid || 0), bal = Math.max(fee - paid, 0);
+  var pct = fee > 0 ? Math.min(100, Math.round(paid / fee * 100)) : 0;
+
+  var cards = d.cards || [], payments = d.payments || [], scans = d.scans || [], claims = d.claims || [];
+  var activeCard = cards.filter(function (c) { return c.status === "Active"; })[0];
+
+  var roleChip = chip(p.role || "Participant", "info");
+  var statusChip = p.payment_status === "Paid" ? chip("Paid", "ok") : chip(p.payment_status || "Unpaid", "bad");
+  var checkedChip = p.checked_in ? chip("Checked in", "ok") : chip("Not checked in", "warn");
+  var cardChip = activeCard ? chip("Card " + activeCard.card_code, "ok")
+               : (p.card_code ? chip("Card " + p.card_code, "ok") : chip("No card", "warn"));
+
+  var rows = PROFILE_FIELDS.map(function (f) {
+    var val = p[f[0]];
+    if (f[0] === "willing_to_mentor") val = val ? "Yes" : "";
+    return drow(f[1], val);
+  }).join("") + drow("Registered", dt(p.created_at));
+
+  var payRows = payments.map(function (x) {
+    return '<div class="mrow"><div><b>UGX ' + n(x.amount) + "</b> · " + E(x.method || "")
+      + '<br><small class="muted">' + E(x.reference || x.txn_ref || "") + " · " + E(dt(x.created_at)) + "</small></div></div>";
+  }).join("") || '<p class="small muted">No payments recorded yet.</p>';
+
+  var claimRows = claims.length
+    ? '<div style="margin-top:10px"><div class="small muted">Claims submitted by participant</div>'
+      + claims.map(function (c) {
+          return '<div class="mrow"><div>' + E(c.method || "") + " · UGX " + n(c.amount)
+            + '<br><small class="muted">' + E(c.txn_ref || "") + " · " + E(c.status || "") + "</small></div></div>";
+        }).join("") + "</div>"
+    : "";
+
+  var scanRows = scans.slice(0, 15).map(function (x) {
+    return '<div class="mrow"><div><b>' + E(String(x.service || "").toUpperCase()) + "</b> · " + E(x.gate || "")
+      + '<br><small class="muted">' + E(dt(x.scanned_at)) + (x.override ? " · override: " + E(x.override) : "") + "</small></div></div>";
+  }).join("") || '<p class="small muted">No scans yet.</p>';
+
+  var cardRows = cards.map(function (c) {
+    var cls = c.status === "Active" ? "ok" : (c.status === "Blank" ? "info" : "bad");
+    return '<div class="mrow"><div><b>' + E(c.card_code) + "</b> " + chip(c.status, cls)
+      + '<br><small class="muted">' + E(c.category || "") + " · " + E(dt(c.linked_at)) + (c.linked_by ? " · " + E(c.linked_by) : "") + "</small></div></div>";
+  }).join("") || '<p class="small muted">No cards yet.</p>';
+
+  var ph = String(p.phone || "").replace(/\D/g, "");
+  if (ph.charAt(0) === "0") ph = "256" + ph.slice(1);
+  var waBtn = ph ? '<a class="btn btn-navy" target="_blank" rel="noopener" href="https://wa.me/' + ph + '">💬 WhatsApp</a>' : "";
+
+  $("sub").textContent = (p.full_name || "") + " · " + (p.reg_number || "");
+
+  $("wrap").innerHTML =
+    '<div class="card" style="margin-bottom:12px;border-left:5px solid ' + (p.payment_status === "Paid" ? "var(--ok)" : "var(--bad)") + '">'
+    + '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">'
+    + '<div><div class="big">' + E(p.full_name || "") + "</div>"
+    + '<div class="small muted">' + E(p.reg_number || "") + " · " + E(p.parish || "No parish") + "</div>"
+    + '<div style="margin-top:8px">' + roleChip + statusChip + checkedChip + cardChip + "</div></div>"
+    + '<div class="btnrow" style="margin:0">' + waBtn
+    + '<a class="btn btn-ghost dark" target="_blank" href="/pass.html?ref=' + encodeURIComponent(p.reg_number || "") + '">🎫 Portal pass</a>'
+    + '<button class="btn btn-gold" id="btn-pay">💵 Record payment</button></div></div></div>'
+
+    + '<div class="pgrid">'
+
+    + '<div>'
+    + '<div class="card"><h3>Profile</h3>' + (rows || '<p class="small muted">No profile details yet.</p>') + "</div>"
+    + '<div class="card" style="margin-top:12px"><h3>Lodging &amp; group</h3>'
+    + drow("Hostel", p.hostel)
+    + (d.group ? drow("Group", (d.group.name || "") + " (" + (d.group.group_ref || "") + ")") : drow("Group", p.group_ref || p.group_name))
+    + "</div>"
+    + '<div class="card" style="margin-top:12px"><h3>Recent scans</h3>' + scanRows + "</div>"
+    + "</div>"
+
+    + '<div>'
+    + '<div class="card"><h3>Fees</h3>'
+    + '<div class="drow"><span>Fee</span><b>UGX ' + n(fee) + "</b></div>"
+    + '<div class="drow"><span>Paid</span><b>UGX ' + n(paid) + "</b></div>"
+    + '<div class="drow"><span>Balance</span><b>UGX ' + n(bal) + "</b></div>"
+    + '<div class="prog"><div style="width:' + pct + '%"></div></div>'
+    + '<p class="small muted">' + pct + "% paid</p>"
+    + payRows + claimRows + "</div>"
+
+    + '<div class="card" style="margin-top:12px"><h3>Card</h3>'
+    + '<div style="margin-bottom:6px">' + (activeCard ? chip("Active " + activeCard.card_code, "ok") : chip("No active card", "warn")) + "</div>"
+    + '<div class="btnrow"><button class="btn btn-gold" id="btn-next-card">🪪 Give next blank card</button></div>'
+    + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'
+    + '<input id="card-code" placeholder="Or type a blank card code" style="flex:1;min-width:160px">'
+    + '<button class="btn btn-navy" id="btn-link-card">Link</button></div>'
+    + '<div style="margin-top:10px">' + cardRows + "</div></div>"
+
+    + '<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Danger zone</h3>'
+    + '<button class="btn btn-ghost dark" style="color:var(--bad);border-color:var(--bad)" id="btn-del">🗑️ Delete participant</button></div>'
+    + "</div>"
+
+    + "</div>";
+
+  bind();
+}
+
+function bind() {
+  $("btn-pay").onclick = openPay;
+  $("btn-next-card").onclick = function () { giveNext(false); };
+  $("btn-link-card").onclick = function () {
+    var code = $("card-code").value.trim();
+    if (!code) return alert("Type the blank card code first.");
+    tryLink(code, {});
+  };
+  $("btn-del").onclick = async function () {
+    var p = DATA.participant;
+    if (!confirm("Delete " + p.full_name + " (" + p.reg_number + ")? This removes payments, scans and card links for this person.")) return;
+    var r = await HDYC.sb.rpc("delete_participant", { p_reg_number: p.reg_number });
+    if (r.error) return alert(r.error.message);
+    HDYC.toast("Deleted", "ok");
+    location.href = "/dashboard.html";
+  };
+}
+
+function openPay() {
+  var p = DATA.participant;
+  var bal = Math.max(Number(p.fee || 0) - Number(p.paid || 0), 0);
+  $("pay-sub").innerHTML = "For <b>" + E(p.full_name) + "</b> (" + E(p.reg_number) + ") · balance UGX " + n(bal);
+  $("p-amt").value = bal > 0 ? bal : "";
+  $("p-ref").value = "";
+  $("payModal").classList.remove("hidden");
+}
+
+$("p-cancel").onclick = function () { $("payModal").classList.add("hidden"); };
+$("p-save").onclick = async function () {
+  var p = DATA.participant;
+  var amt = parseInt($("p-amt").value, 10);
+  if (!(amt > 0)) return alert("Enter the amount received.");
+  var b = this; b.disabled = true;
+  var r = await HDYC.sb.rpc("record_payment", {
+    p_reg: p.reg_number, p_amount: amt, p_method: $("p-method").value,
+    p_reference: $("p-ref").value.trim(), p_note: "Participant page"
+  });
+  b.disabled = false;
+  if (r.error) return alert(r.error.message);
+  $("payModal").classList.add("hidden");
+  HDYC.toast("Payment recorded", "ok");
+  load(p.reg_number);
+};
+
+async function giveNext(allow) {
+  if (!allow && !confirm("Give the next blank card of this person's category?")) return;
+  var r = await HDYC.sb.rpc("assign_next_card", { p_reg: DATA.participant.reg_number, p_allow_unpaid: !!allow });
+  if (r.error) return alert(r.error.message);
+  var d = r.data || {};
+  if (d.error === "unpaid") {
+    if (ROLE === "Admin" && confirm("Not paid. Admin override — give the next blank card anyway?")) return giveNext(true);
+    return alert("Not paid yet. Record the payment first.");
+  }
+  if (d.error === "has_card") return alert("This person already has an active card.");
+  if (d.error === "no_blank") return alert("No blank " + d.category + " cards left. Print more in Cards → Make & print.");
+  if (d.error) return alert(d.error);
+  HDYC.toast("Card " + d.card_code + " assigned", "ok");
+  load(DATA.participant.reg_number);
+}
+
+function linkErrText(e) {
+  var m = {
+    card_used: "That card is already used.", person_not_found: "Person not found.",
+    card_not_found: "Card not found.", unpaid: "Not paid yet.",
+    category_mismatch: "Wrong card category.", parish_mismatch: "Wrong parish for a Youth Leader card.",
+    person_has_card: "This person already has an active card."
+  };
+  return m[e] || e;
+}
+
+async function tryLink(code, opts) {
+  opts = opts || {};
+  var r = await HDYC.sb.rpc("link_card", {
+    p_card: code, p_reg: DATA.participant.reg_number,
+    p_override: !!opts.override, p_replace_reason: opts.reason || null,
+    p_allow_unpaid: !!opts.allow_unpaid
+  });
+  if (r.error) return alert(r.error.message);
+  var d = r.data || {};
+  if (d.error === "unpaid") {
+    if (ROLE === "Admin" && confirm("Not paid. Give the card anyway (admin override)?"))
+      return tryLink(code, Object.assign({}, opts, { allow_unpaid: true }));
+    return alert("Not paid yet. Send them to the Treasurer first.");
+  }
+  if (d.error === "category_mismatch") {
+    if (confirm("This is a " + d.card + " card but the person is " + d.person + ". Give it anyway?"))
+      return tryLink(code, Object.assign({}, opts, { override: true }));
+    return;
+  }
+  if (d.error === "parish_mismatch") {
+    if (confirm("This leader card is for " + d.card + " but the person is from " + d.person + ". Give it anyway?"))
+      return tryLink(code, Object.assign({}, opts, { override: true }));
+    return;
+  }
+  if (d.error === "person_has_card") {
+    var why = prompt("This person already has card " + d.card_code + ". Reason for a new card? (Lost / Damaged / Name correction)");
+    if (why && why.trim()) return tryLink(code, Object.assign({}, opts, { reason: why.trim() }));
+    return;
+  }
+  if (d.error) return alert(linkErrText(d.error));
+  HDYC.toast("Card " + d.card_code + " linked to " + d.full_name, "ok");
+  load(DATA.participant.reg_number);
+}
+
+init();
+})();
+</script>
+</body>
+</html>
