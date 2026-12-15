@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DYC 2027 · Desk cheat sheets</title>
+<style>
+  @page { size: A4; margin: 12mm; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 0; }
+  .page { page-break-after: always; padding: 2mm 0; }
+  .page:last-child { page-break-after: auto; }
+  h1 { font-size: 20pt; color: #0b1f3a; margin: 0 0 2mm; border-bottom: 2px solid #c9a227; padding-bottom: 2mm; }
+  h2 { font-size: 12pt; color: #c0392b; margin: 4mm 0 1.5mm; text-transform: uppercase; letter-spacing: .5px; }
+  p, li { font-size: 10.5pt; line-height: 1.35; }
+  ol, ul { margin: 0 0 2mm 5mm; padding-left: 4mm; }
+  li { margin-bottom: 1.2mm; }
+  table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 3mm; font-size: 10pt; }
+  th, td { border: 1px solid #bbb; padding: 1.6mm 2mm; text-align: left; vertical-align: top; }
+  th { background: #f0f0f0; }
+  .big { font-size: 11pt; font-weight: bold; color: #0b1f3a; }
+  .red { color: #c0392b; font-weight: bold; }
+  .green { color: #1f8f4e; font-weight: bold; }
+  .foot { margin-top: 4mm; font-size: 8.5pt; color: #666; border-top: 1px solid #ddd; padding-top: 1.5mm; }
+  code { background: #f3f3f3; padding: 0 1mm; border-radius: 2px; font-size: 9.5pt; }
+</style>
+</head>
+<body>
+
+<!-- ============ PAGE 1 · SECRETARIAT / REGISTRATION ============ -->
+<div class="page">
+  <h1>🪪 Registration &amp; Cards Desk — Cheat Sheet</h1>
+  <p class="big">Open on the desk tablet: <code>dashboard.html</code> (Individuals) · <code>participant.html</code> · <code>cards.html</code> · <code>badges.html</code> · <code>registration.html</code></p>
+
+  <h2>Arrival — the 5 steps</h2>
+  <ol>
+    <li><b>Find the person</b> — Dashboard → Individuals → search name/reg/phone/parish → click the name → <code>participant.html</code> opens.</li>
+    <li><b>Check status</b> — badge says <span class="green">Paid</span> or <span class="red">Unpaid</span> + balance.</li>
+    <li><b>If Unpaid → send them to the Treasury Desk first.</b> Blank cards and named badges are only given to <b>Paid</b> people (system blocks it).</li>
+    <li><b>Give the pass</b> — choose one:
+      <ul>
+        <li><b>Blank card:</b> on <code>participant.html</code> → Card block → <b>🪪 Give next blank card</b> → <b>write the person's name by hand on the NAME box</b>.</li>
+        <li><b>Named badge:</b> <code>badges.html</code> → search → <b>Add</b> → <b>🖨️ Print &amp; log</b> → hand it over.</li>
+        <li><b>Card-first (walk-in with a blank card already in hand):</b> <code>cards.html</code> → Give a card → scan/type the card code → Check → search person → Give card.</li>
+      </ul>
+    </li>
+    <li><b>Confirm</b> — the screen shows “Card HDYC-P-0123 is now …”. Done.</li>
+  </ol>
+
+  <h2>Rules you must not break</h2>
+  <table>
+    <tr><th>If…</th><th>Do this</th></tr>
+    <tr><td>Person has <b>not paid</b></td><td>Send to <b>Treasury Desk</b>. Do not hand a card.</td></tr>
+    <tr><td>Card is <b>wrong colour</b> (e.g. green card for a Parish Leader)</td><td>System refuses. Use the correct category — Leader = <b>blue</b>, Official = <b>red</b>, Clergy = <b>gold</b>.</td></tr>
+    <tr><td>Person <b>already has a card</b></td><td>Ask the reason: Lost / Damaged / Name correction → the old card is voided automatically → give new card.</td></tr>
+    <tr><td>Card is <b>lost</b></td><td><code>cards.html</code> → “Lost or damaged card” → enter card code or reg no. → reason Lost → <b>Cancel this card</b> → then give a new blank or print a new named badge.</td></tr>
+    <tr><td>You <b>linked the wrong person</b> to a card</td><td>Void that card (Lost → reason “Name correction”) — then give the person a fresh blank, and re-issue the other person properly.</td></tr>
+    <tr><td>No blank cards of a category left</td><td>Admin → <code>cards.html</code> → Make &amp; print → generate more → print.</td></tr>
+  </table>
+
+  <h2>No online registration? (walk-in)</h2>
+  <p><code>register.html</code> → complete → they get a reg number → then <b>participant.html?reg=…</b> → <b>💵 Record payment</b> (or send to Treasury) → <b>Give next blank card</b>. Takes ~3 minutes.</p>
+
+  <div class="foot">HYDC 2027 · Hoima Diocesan Youth Conference · Mpasaana Parish, 5–9 Jan 2027 · Questions? → Admin / Secretariat lead</div>
+</div>
+
+<!-- ============ PAGE 2 · TREASURY ============ -->
+<div class="page">
+  <h1>💰 Treasury Desk — Cheat Sheet</h1>
+  <p class="big">Open: <code>treasury.html</code> · <code>desk.html</code> (Parish Desk) · Dashboard → <b>Pay</b> button</p>
+
+  <h2>1. Individual paid by Mobile Money (claim already submitted)</h2>
+  <ol>
+    <li>Treasury → <b>👤 Individual Claims</b>.</li>
+    <li>Check the <b>reference</b> and <b>amount</b> against your phone MoMo statement.</li>
+    <li>If matched → <b>Approve</b>. The system records the payment and marks the participant <b>Paid</b> instantly.</li>
+    <li>If not matched / wrong reference → <b>Reject</b> — the person must submit again.</li>
+  </ol>
+
+  <h2>2. Individual pays cash or MoMo at the desk</h2>
+  <ol>
+    <li>Dashboard → <b>Individuals</b> → find the person → click the name → <b>💵 Record payment</b> (or the <b>Pay</b> button directly on their row).</li>
+    <li>Amount = balance shown · Method = Cash / Mobile Money · Reference = receipt book no. or MoMo ID.</li>
+    <li><b>Save</b> — participant flips to Paid immediately.</li>
+  </ol>
+
+  <h2>3. Group / parish paying for several people at once (bulk)</h2>
+  <ol>
+    <li><code>desk.html</code> → pick the parish → tick the people who are paying → amount must equal total due.</li>
+    <li>Method + reference → <b>✔ Record payment &amp; print receipt</b> — one receipt <code>HDYC27-R#####</code> prints for the whole batch.</li>
+    <li>Then (optional) → <b>🪪 Give cards to selected</b> — gives each paid person the next blank of the right category.</li>
+  </ol>
+
+  <h2>4. Parish contribution (bank deposit / MoMo to Treasurer)</h2>
+  <ol>
+    <li>Treasury → <b>⛪ Parish Bank Slips</b> → check slip against bank statement → <b>Approve</b>.</li>
+    <li>Parish row will show <b>Paid</b> (Kibaale vicariate = 1,000,000; others = 400,000).</li>
+    <li>If a parish paid but no slip was submitted → Dashboard → <b>⛪ Parish</b> tab → <b>Record</b> → amount → Save.</li>
+  </ol>
+
+  <h2>5. End of day — Daily Closing</h2>
+  <ol>
+    <li>Treasury → <b>📅 Daily Closing</b> → pick today's date → <b>Load</b>.</li>
+    <li>Compare <b>Cash</b> in the box against the total shown.</li>
+    <li><b>🖨️ Print</b> → Treasurer signs, Chairperson signs → file with the cash.</li>
+    <li><b>⬇ CSV</b> → save a copy for records.</li>
+  </ol>
+
+  <h2>Never do this</h2>
+  <ul>
+    <li><span class="red">Never record the same payment twice.</span> The balance is computed from all payments — duplicates make the person look overpaid.</li>
+    <li><span class="red">Never delete a participant yourself.</span> Only the Admin can delete — ask the Admin if a wrong record exists.</li>
+    <li><span class="red">Never approve a claim without seeing the money</span> on your phone/bank statement.</li>
+  </ul>
+
+  <div class="foot">HYDC 2027 · Treasury Desk · Questions → Treasurer / Admin</div>
+</div>
+
+<!-- ============ PAGE 3 · PROTOCOL / GATE ============ -->
+<div class="page">
+  <h1>📷 Protocol &amp; Gate — Cheat Sheet</h1>
+  <p class="big">Open: <code>scan.html</code> on a phone with camera permission and mobile data.</p>
+
+  <h2>Before the doors open</h2>
+  <ol>
+    <li>Sign in with your gate account → <code>scan.html</code>.</li>
+    <li><b>Service</b> dropdown → pick the right one: <b>Gate check-in</b> / <b>Meal</b> / <b>Session</b>.</li>
+    <li><b>Desk / Gate Name</b> — type where you are, e.g. <i>Main Gate</i>, <i>Dining Hall A</i>. This appears on the audit trail.</li>
+    <li>Press <b>📷 Start Camera</b> → allow camera. Hold the QR flat in the box.</li>
+  </ol>
+
+  <h2>Reading the result</h2>
+  <table>
+    <tr><th>Screen</th><th>Meaning</th><th>What you do</th></tr>
+    <tr><td class="green">✔ Checked In</td><td>Paid, valid pass</td><td>Let them in</td></tr>
+    <tr><td style="color:#c77700;font-weight:bold">⚠ Already Scanned</td><td>Scanned again for the same service (or within 2 h)</td><td>Allow only if there's a real reason — note it, override</td></tr>
+    <tr><td class="red">⚠ Unpaid</td><td>Has a balance — meals are part of the fee too</td><td>Send them to the <b>Treasury Desk</b> first</td></tr>
+    <tr><td class="red">❌ Not Found</td><td>Invalid QR / typo / old QR</td><td>Send to <b>Registration Desk</b></td></tr>
+    <tr><td class="red">⚠ Blank card</td><td>Card never linked to a person</td><td>Send to <b>Registration Desk</b></td></tr>
+    <tr><td class="red">❌ Cancelled card</td><td>Card was reported lost / replaced</td><td>Send to <b>Registration Desk</b> for a new card</td></tr>
+  </table>
+
+  <h2>Overrides</h2>
+  <p>If you must let someone through (e.g. genuine “already scanned” at a different gate), the scanner will ask for a <b>note</b>. Write a short reason — the override and the note are logged permanently (visible to Admin in the Audit tab).</p>
+
+  <h2>If the camera doesn't work</h2>
+  <ul>
+    <li>Type the <b>reg number</b> (e.g. <code>HDYC27-I-0001</code>) or the <b>card code</b> (e.g. <code>HDYC-P-0123</code>) into the box → press <b>Scan</b>.</li>
+    <li>Check the browser permission for the camera (Chrome → ⋮ → Settings → Site settings → Camera → Allow).</li>
+  </ul>
+
+  <div class="foot">HYDC 2027 · Protocol Desk · Every scan is logged · Questions → Admin</div>
+</div>
+
+<!-- ============ PAGE 4 · KITCHEN ============ -->
+<div class="page">
+  <h1>🍽️ Catering / Kitchen — Cheat Sheet</h1>
+  <p class="big">Open: <code>kitchen.html</code> on a phone or tablet in the kitchen.</p>
+
+  <h2>What this page shows</h2>
+  <p>Live <b>meal counts</b> per day and per meal (Day 1 · lunch, Day 2 · supper, …). The numbers come from the <b>meal scans</b> at the dining-hall gate. The page refreshes itself every <b>30 seconds</b> — just leave it open.</p>
+  <p><b>“Meals served” = number of people whose pass has been scanned at that meal’s gate.</b> If the ushers forget to scan, the number will be lower than the real number served — ask Protocol to keep scanning.</p>
+
+  <h2>What the kitchen does NOT do</h2>
+  <ul>
+    <li>Does <b>not</b> check payments — send anyone with a problem to the Treasury or Registration desk.</li>
+    <li>Does <b>not</b> assign cards — Registration does.</li>
+    <li>Does <b>not</b> change the counts — the counts come from scans.</li>
+  </ul>
+
+  <h2>Problems you might see</h2>
+  <table>
+    <tr><th>Symptom</th><th>Do this</th></tr>
+    <tr><td>Number looks too low</td><td>Check with the Protocol usher at the dining-hall gate — are they scanning every pass?</td></tr>
+    <tr><td>Number is stuck / page shows an error</td><td>Refresh the page (pull down or tap ⟳). If still stuck → Admin.</td></tr>
+    <tr><td>Someone's pass shows <b>⚠ Unpaid</b> at the meal gate</td><td>Send them to the Treasury Desk — meal is part of the fee.</td></tr>
+    <tr><td>Someone has no card at all</td><td>Send them to the Registration Desk.</td></tr>
+  </table>
+
+  <h2>Before the first meal</h2>
+  <ol>
+    <li>Ask the Protocol lead to make sure the <b>Meal</b> service is selected on the dining-hall scanner.</li>
+    <li>Do a test scan with one usher's pass before the queue arrives — you should see the number go from 0 to 1.</li>
+  </ol>
+
+  <div class="foot">HYDC 2027 · Catering Desk · Numbers refresh every 30 s · Questions → Admin / Protocol lead</div>
+</div>
+
+</body>
+</html>
