@@ -765,4 +765,252 @@ function parseCSVLine(line) {
     if (inQ) {
       if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
       else if (ch === '"') inQ = false;
-     
+      else cur += ch;
+    } else {
+      if (ch === '"') inQ = true;
+      else if (ch === ",") { out.push(cur); cur = ""; }
+      else cur += ch;
+    }
+  }
+  out.push(cur);
+  return out;
+}
+
+$("gb-import").onclick = async function () {
+  var raw = $("gb-csv").value.trim();
+  if (!raw) return alert("Paste CSV lines first.");
+  var lines = raw.split(/\r?\n/).filter(function (l) { return l.trim(); });
+  var rows = [], bad = 0;
+
+  lines.forEach(function (line) {
+    var cols = (line.indexOf("\t") > -1) ? line.split("\t") : parseCSVLine(line);
+    if (cols.length < 6) { bad++; return; }
+    var q = (cols[0] || "").trim();
+    var a = (cols[1] || "").trim(), b = (cols[2] || "").trim();
+    var c = (cols[3] || "").trim(), d = (cols[4] || "").trim();
+    var corr = parseInt(cols[5], 10);
+    var diff = String(cols[6] || "easy").trim().toLowerCase();
+    var ex = String(cols[7] || "").trim();
+
+    if (!q || !a || !b || !c || !d || isNaN(corr) || corr < 1 || corr > 4) { bad++; return; }
+    if (["easy", "moderate", "hard"].indexOf(diff) === -1) diff = "easy";
+    rows.push({
+      question: q,
+      options: [a, b, c, d],
+      correct_index: corr - 1,
+      explanation: ex,
+      difficulty: diff
+    });
+  });
+
+  if (!rows.length) {
+    return alert("No valid rows. Format: question, A, B, C, D, correct(1-4), difficulty, explanation");
+  }
+
+  var b = this; b.disabled = true;
+  $("gb-import-msg").textContent = "Importing " + rows.length + " rows…";
+  var r = await HDYC.sb.rpc("game_bank_import", { p_rows: rows });
+  b.disabled = false;
+  if (r.error) { $("gb-import-msg").textContent = "Error: " + r.error.message; return; }
+  $("gb-import-msg").textContent = "✅ Added " + (r.data.added || 0) + ", skipped " + (r.data.skipped || 0)
+    + (bad ? " · " + bad + " bad line(s)" : "");
+  $("gb-csv").value = "";
+  loadGameBank();
+};
+
+$("gb-csv-out").onclick = function () {
+  if (!GB.length) return HDYC.toast("Nothing to export.", "err");
+  var lines = GB.map(function (x) {
+    var o = Array.isArray(x.options) ? x.options : [];
+    var cols = [x.question, o[0] || "", o[1] || "", o[2] || "", o[3] || "",
+                String((x.correct_index || 0) + 1), x.difficulty || "easy", x.explanation || ""];
+    return cols.map(function (v) {
+      v = String(v == null ? "" : v);
+      return /[",\t\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    }).join(",");
+  });
+  var txt = "\ufeff" + lines.join("\r\n");
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
+  a.download = "hdyc-game-questions.csv";
+  document.body.appendChild(a); a.click(); a.remove();
+};
+
+document.addEventListener("click", async function (e) {
+  var ed = e.target.closest("[data-gb-edit]");
+  if (ed) {
+    var row = GB.filter(function (x) { return x.id === ed.dataset.gbEdit; })[0];
+    if (row) openQuestionForm(row);
+    return;
+  }
+  var dl = e.target.closest("[data-gb-del]");
+  if (dl) {
+    if (!confirm("Delete this question?\n\n" + (dl.dataset.q || ""))) return;
+    var r = await HDYC.sb.rpc("game_bank_delete", { p_id: dl.dataset.gbDel });
+    if (r.error) return alert(r.error.message);
+    HDYC.toast("Question deleted", "ok");
+    loadGameBank();
+  }
+});
+
+// ---------- ACTIONS ----------
+window.reviewHunt = async function (id, status) {
+  await HDYC.sb.from("scavenger_submissions").update({ status: status }).eq("id", id);
+  HDYC.toast("Submission " + status, "ok"); loadHunt();
+};
+window.reviewSocial = async function (id, approve) {
+  if (approve) await HDYC.sb.from("social_photos").update({ is_approved: true }).eq("id", id);
+  else await HDYC.sb.from("social_photos").delete().eq("id", id);
+  HDYC.toast("Photo updated", "ok"); loadSocial();
+};
+window.replyTicket = async function (id) {
+  var input = document.getElementById("reply-" + id);
+  var reply = input ? input.value.trim() : "";
+  if (!reply) return alert("Type a reply.");
+  await HDYC.sb.from("support_tickets").update({ status: "Resolved", admin_reply: reply }).eq("id", id);
+  HDYC.toast("Ticket resolved", "ok"); loadTickets();
+};
+
+$("h-add").onclick = async function () {
+  var name = $("h-name").value.trim(), gender = $("h-gender").value, cap = parseInt($("h-cap").value, 10);
+  if (!name || !(cap > 0)) return alert("Enter a valid name and capacity.");
+  var r = await HDYC.sb.from("hostels").insert({ name: name, gender: gender, capacity: cap });
+  if (r.error) return alert(r.error.message);
+  $("h-name").value = "";
+  load();
+};
+
+$("auto-assign-btn").onclick = async function () {
+  if (!confirm("Assign hostels to all unplaced participants?")) return;
+  var r = await HDYC.sb.rpc("auto_assign_lodging");
+  if (r.error) return alert(r.error.message);
+  $("assign-msg").innerHTML = '<span style="color:var(--ok)">✅ Assigned ' + r.data.assigned + " participants.</span>";
+  load();
+};
+
+document.addEventListener("click", async function (e) {
+  var b = e.target.closest("[data-act], [data-parish]"); if (!b) return;
+
+  if (b.dataset.act === "pay") {
+    modalMode = "individual"; activeReg = b.dataset.reg; activePhone = b.dataset.phone || "";
+    $("modal-title").textContent = "💵 Record Payment";
+    $("m-sub").innerHTML = "For: <b>" + E(b.dataset.name) + "</b> (" + E(activeReg) + ")<br>Outstanding: <b>UGX " + n(b.dataset.bal) + "</b>";
+    $("m-amt").value = b.dataset.bal;
+    $("payModal").classList.remove("hidden");
+  }
+  else if (b.dataset.act === "del") {
+    var name = b.dataset.name, paid = parseInt(b.dataset.paid, 10);
+    var warning = paid > 0 ? "⚠️ WARNING: " + name + " has already paid UGX " + paid.toLocaleString() + ".\n\nDeleting them will also delete their payment record. Continue?" : "Are you sure you want to delete " + name + "?";
+    if (!confirm(warning)) return;
+    var originalText = b.textContent; b.disabled = true; b.textContent = "...";
+    var r = await HDYC.sb.rpc("delete_participant", { p_reg_number: b.dataset.reg });
+    b.disabled = false; b.textContent = originalText;
+    if (r.error) return alert(r.error.message);
+    HDYC.toast(name + " deleted.", "ok"); load();
+  }
+  else if (b.dataset.parish) {
+    modalMode = "parish"; activeParish = b.dataset.parish;
+    $("modal-title").textContent = "⛪ Record Parish Contribution";
+    $("m-sub").innerHTML = "For: <b>" + E(activeParish) + "</b><br>Outstanding: <b>UGX " + n(b.dataset.bal) + "</b>";
+    $("m-amt").value = b.dataset.bal;
+    $("payModal").classList.remove("hidden");
+  }
+});
+
+$("m-cancel").onclick = function () { $("payModal").classList.add("hidden"); };
+
+$("m-save").onclick = async function () {
+  var amt = parseInt($("m-amt").value, 10);
+  if (!(amt > 0)) return alert("Enter a valid amount.");
+  var b = this; b.disabled = true; b.textContent = "Saving...";
+  var r;
+  if (modalMode === "individual") {
+    r = await HDYC.sb.rpc("record_payment", { p_reg: activeReg, p_amount: amt, p_method: $("m-method").value, p_reference: $("m-ref").value.trim(), p_note: "Dashboard" });
+  } else {
+    r = await HDYC.sb.rpc("record_parish_contribution", { p_parish: activeParish, p_amount: amt, p_method: $("m-method").value, p_reference: $("m-ref").value.trim(), p_note: "Dashboard" });
+  }
+  b.disabled = false; b.textContent = "Save";
+  if (r.error) return alert(r.error.message);
+  $("payModal").classList.add("hidden");
+  HDYC.toast("Payment recorded", "ok");
+  if (modalMode === "individual" && activePhone && window.HDYC && typeof HDYC.sms === "function") {
+    try {
+      Promise.resolve(HDYC.sms("paid", activeReg, activePhone)).then(function (j) {
+        if (j && j.ok && !j.skipped) HDYC.toast("Confirmation SMS sent", "ok");
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  load();
+};
+
+$("a-go").onclick = async function () {
+  var title = $("a-title").value.trim(), body = $("a-body").value.trim();
+  if (!title || !body) return $("a-msg").textContent = "Fill in both fields.";
+  var b = this; b.disabled = true;
+  var r = await HDYC.sb.from("announcements").insert({ title: title, body: body });
+  b.disabled = false;
+  if (r.error) return $("a-msg").textContent = "Error: " + r.error.message;
+  $("a-title").value = ""; $("a-body").value = "";
+  $("a-msg").innerHTML = '<span style="color:var(--ok)">✅ Sent!</span>';
+};
+
+$("p-go").onclick = async function () {
+  var title = $("p-title").value.trim(), body = $("p-body").value.trim();
+  if (!title || !body) return $("p-msg").textContent = "Enter both fields.";
+  var b = this; b.disabled = true;
+  var r = await HDYC.sb.functions.invoke("send-push", { body: { title: title, body: body } });
+  b.disabled = false;
+  if (r.error) return $("p-msg").innerHTML = '<span style="color:var(--bad)">Error: ' + E(r.error.message) + "</span>";
+  $("p-title").value = ""; $("p-body").value = "";
+  $("p-msg").innerHTML = '<span style="color:var(--ok)">✅ Push sent!</span>';
+};
+
+$("e-go").onclick = async function () {
+  var title = $("e-title").value.trim(), body = $("e-body").value.trim();
+  if (!title || !body) return $("e-msg").textContent = "Enter both fields.";
+  if (!confirm("Send EMERGENCY alert to everyone?")) return;
+  var b = this; b.disabled = true;
+  var r = await HDYC.sb.functions.invoke("send-push", { body: { title: "🚨 " + title, body: body } });
+  b.disabled = false;
+  if (r.error) return $("e-msg").innerHTML = '<span style="color:var(--bad)">Error: ' + E(r.error.message) + "</span>";
+  $("e-title").value = ""; $("e-body").value = "";
+  $("e-msg").innerHTML = '<span style="color:var(--ok)">✅ Emergency alert sent!</span>';
+};
+
+$("cert-go").onclick = async function () {
+  var reg = $("cert-reg").value.trim().toUpperCase();
+  if (!reg) return $("cert-msg").textContent = "Enter a reg number.";
+  var b = this; b.disabled = true;
+  var r = await HDYC.sb.functions.invoke("generate-certificates", { body: { reg_number: reg } });
+  b.disabled = false;
+  if (r.error) return $("cert-msg").innerHTML = '<span style="color:var(--bad)">Error: ' + E(r.error.message) + "</span>";
+  $("cert-msg").innerHTML = '<span style="color:var(--ok)">✅ Certificate sent!</span><br><a href="' + E(r.data && r.data.url || "") + '" target="_blank">Download PDF</a>';
+};
+
+$("btn-unpaid").onclick = async function () {
+  if (!confirm("Send WhatsApp reminders to unpaid participants?")) return;
+  var b = this; b.disabled = true; b.textContent = "Sending...";
+  var r = await HDYC.sb.functions.invoke("send-reminders", { body: { type: "unpaid" } });
+  b.disabled = false; b.textContent = "Send Unpaid Reminders";
+  if (r.error) return $("msg-unpaid").innerHTML = '<span style="color:var(--bad)">Error: ' + E(r.error.message) + "</span>";
+  $("msg-unpaid").innerHTML = '<span style="color:var(--ok)">✅ Sent to ' + (r.data && r.data.sent || 0) + " people!</span>";
+};
+
+$("btn-broadcast").onclick = async function () {
+  var msg = $("comms-msg").value.trim();
+  if (!msg) return alert("Enter a message.");
+  if (!confirm("Send broadcast to all subscribers?")) return;
+  var b = this; b.disabled = true;
+  var r = await HDYC.sb.functions.invoke("send-reminders", { body: { type: "broadcast", customMessage: msg } });
+  b.disabled = false;
+  if (r.error) return $("msg-broadcast").innerHTML = '<span style="color:var(--bad)">Error: ' + E(r.error.message) + "</span>";
+  $("msg-broadcast").innerHTML = '<span style="color:var(--ok)">✅ Broadcast sent!</span>';
+};
+
+$("refresh").onclick = load;
+
+init();
+});
+</script>
+</body>
+  </html>
