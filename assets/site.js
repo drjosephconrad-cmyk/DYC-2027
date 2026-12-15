@@ -165,7 +165,8 @@ summary{font-weight:600;cursor:pointer;color:var(--navy)}details[open] summary{m
     var a = new Date(s.start_date + "T00:00:00"), b = new Date(s.end_date + "T00:00:00");
     return a.getDate() + "–" + b.getDate() + " " + b.toLocaleString("en-GB", { month: "long" }) + " " + b.getFullYear();
   };
-  HDYC.toast = function (msg, type) {
+  HDYC.toast = function (msg, type) 
+  HDYC.sms = function() { return Promise.resolve({ ok: true, skipped: true }); };{
     var t = document.getElementById("toast");
     if (!t) { t = document.createElement("div"); t.id = "toast"; document.body.appendChild(t); }
     t.className = type || ""; t.textContent = msg;
