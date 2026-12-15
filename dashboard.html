@@ -28,19 +28,16 @@
 <body data-page="dashboard">
 <header id="site-header"></header>
 <main class="section"><div class="container">
-  
+
   <div class="top">
     <div>
       <h1 style="margin:0">Command Center</h1>
       <div class="small muted"><span id="who">Loading…</span> · <span id="upd"></span></div>
     </div>
     <div>
-      <!-- TREASURY BUTTON (Hidden by default) -->
       <a class="sbtn" href="/treasury.html" id="treasuryBtn" style="display:none; background:#0b1f3a; color:#fff; border:2px solid var(--gold);">💰 Treasury</a>
-      
       <a class="sbtn" href="/scan.html">📷 Scanner</a>
       <a class="sbtn" href="/badges.html">🖨️ Badges</a>
-      <a class="sbtn" href="/staff.html">🧰 Tools</a>
       <a class="sbtn" href="/cards.html">🪪 Cards</a>
       <a class="sbtn" href="/desk.html" style="background:#1f8f4e">🏛️ Parish Desk</a>
       <button class="sbtn g" id="refresh">Refresh</button>
@@ -69,7 +66,7 @@
     <button data-t="team">👥 Team</button>
   </div>
 
-  <!-- CONTENT BLOCKS -->
+  <!-- OVERVIEW -->
   <div id="t-overview">
     <div class="kps" id="kps"></div>
     <div class="card" style="margin-top:20px">
@@ -79,6 +76,7 @@
     </div>
   </div>
 
+  <!-- INDIVIDUALS -->
   <div id="t-regs" class="hidden">
     <div class="card">
       <div style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap">
@@ -91,10 +89,13 @@
     </div>
   </div>
 
+  <!-- GROUPS -->
   <div id="t-groups" class="hidden"><div class="card"><h3>👥 Group Registrations</h3><div class="tbl-wrap" style="margin-top:12px"><table><thead><tr><th>Group Ref</th><th>Name</th><th>Parish</th><th>Members</th><th>Total Fee</th><th>Paid</th><th>Balance</th><th>Status</th><th>Action</th></tr></thead><tbody id="group-tbody"></tbody></table></div></div></div>
 
+  <!-- PARISH -->
   <div id="t-parish" class="hidden"><div class="card"><h3>⛪ Parish Contributions</h3><div class="tbl-wrap" style="margin-top:12px"><table><thead><tr><th>Parish</th><th>Vicariate</th><th>Due</th><th>Paid</th><th>Balance</th><th>Status</th><th>Action</th></tr></thead><tbody id="parish-tbody"></tbody></table></div></div></div>
 
+  <!-- LODGING -->
   <div id="t-lodging" class="hidden">
     <div class="card">
       <h3>🏠 Manage Hostels</h3>
@@ -109,16 +110,22 @@
     <div class="card" style="margin-top:20px; text-align:center"><h3>✨ Auto-Assign Lodging</h3><button class="btn btn-gold" id="auto-assign-btn">Run Auto-Assign</button><div id="assign-msg" style="margin-top:12px;font-weight:bold"></div></div>
   </div>
 
+  <!-- ANNOUNCE -->
   <div id="t-announce" class="hidden"><div class="card"><h3>📢 Send an In-App Announcement</h3><div class="field"><label>Title</label><input id="a-title"></div><div class="field"><label>Message</label><textarea id="a-body" rows="4"></textarea></div><button class="btn btn-gold" id="a-go">Broadcast to Portal</button><div id="a-msg" style="margin-top:10px"></div></div></div>
 
+  <!-- PUSH -->
   <div id="t-push" class="hidden"><div class="card"><h3>🔔 Send Push Notification</h3><div class="field"><label>Title</label><input id="p-title" placeholder="e.g. Supper is Ready!"></div><div class="field"><label>Message</label><textarea id="p-body" rows="3"></textarea></div><button class="btn btn-gold" id="p-go">Send Push to All Devices</button><div id="p-msg" style="margin-top:10px"></div></div></div>
 
+  <!-- HUNT / SOCIAL / TICKETS -->
   <div id="t-hunt" class="hidden"><div class="card"><h3>📸 Scavenger Hunt Submissions</h3><div id="hunt-list" class="grid c2" style="margin-top:14px"></div></div></div>
   <div id="t-social" class="hidden"><div class="card"><h3>🖼️ Social Wall Submissions</h3><div id="social-list" class="grid c2" style="margin-top:14px"></div></div></div>
   <div id="t-tickets" class="hidden"><div class="card"><h3>🆘 Support Tickets</h3><div id="ticket-list" style="margin-top:14px"></div></div></div>
+
+  <!-- AUDIT / ANALYTICS -->
   <div id="t-audit" class="hidden"><div class="card"><h3>🔍 Live Scan Audit Trail</h3><div class="tbl-wrap" style="margin-top:12px"><table><thead><tr><th>Time</th><th>Reg No</th><th>Name</th><th>Service</th><th>Gate/Desk</th><th>Scanned By</th></tr></thead><tbody id="audit-tbody"></tbody></table></div></div></div>
   <div id="t-analytics" class="hidden"><div class="card"><h3>📊 Live Service Analytics</h3><div class="tbl-wrap" style="margin-top:14px"><table><thead><tr><th>Service</th><th>Period</th><th>Total Scanned</th></tr></thead><tbody id="analytics-tbody"></tbody></table></div></div></div>
-  
+
+  <!-- EXPORTS -->
   <div id="t-exports" class="hidden">
     <div class="card">
       <h3>⬇ Export to CSV</h3>
@@ -138,6 +145,7 @@
     </div>
   </div>
 
+  <!-- BROADCAST -->
   <div id="t-broadcast" class="hidden">
     <div class="card" style="border: 2px solid var(--bad);">
       <h3 style="color:var(--bad);">🚨 EMERGENCY BROADCAST</h3>
@@ -149,8 +157,10 @@
     </div>
   </div>
 
+  <!-- CERTS -->
   <div id="t-certs" class="hidden"><div class="card"><h3>🎓 Generate Certificates</h3><div style="display:flex; gap:10px; margin-top:14px"><input id="cert-reg" placeholder="Enter Reg Number" style="flex:1"><button class="btn btn-navy" id="cert-go">Generate & Send</button></div><div id="cert-msg" style="margin-top:10px"></div></div></div>
 
+  <!-- COMMS -->
   <div id="t-comms" class="hidden">
     <div class="card">
       <h3>📱 Bulk Messaging</h3>
@@ -164,23 +174,25 @@
         <div class="field"><textarea id="comms-msg" rows="3">Hello! Registration for DYC 2027 is officially open. Secure your spot here: https://hoima-diocesan-youth-conference-2027.netlify.app/register.html</textarea></div>
         <button class="btn btn-navy btn-block" id="btn-broadcast">Send Broadcast to Subscribers</button>
         <div id="msg-broadcast" style="margin-top:10px; font-weight:bold;"></div>
-        <div id="t-team" class="hidden">
-  <div class="card">
-    <h3>Organizing Team — by committee</h3>
-    <p class="small muted">Headcount vs expected, contact list, who has a login. Export one CSV per committee for WhatsApp groups and printed contact lists.</p>
-    <div id="team-summary" class="small" style="margin:8px 0"></div>
-    <div class="tbl-wrap" style="margin-top:8px"><table>
-      <thead><tr><th>Committee</th><th>Expected</th><th>Registered</th><th>Name</th><th>Role</th><th>Phone</th><th>Login?</th></tr></thead>
-      <tbody id="team-tbody"></tbody>
-    </table></div>
-    <div class="btn-row" style="justify-content:flex-start;margin-top:10px">
-      <button class="sbtn" id="team-csv" type="button">⬇ Export roster (CSV)</button>
+      </div>
     </div>
   </div>
+
+  <!-- TEAM (proper sibling, not inside comms) -->
+  <div id="t-team" class="hidden">
+    <div class="card">
+      <h3>👥 Organizing Team — by committee</h3>
+      <p class="small muted">Headcount vs expected, contact list, who has a login. Export a CSV for WhatsApp groups and printed contact lists.</p>
+      <div id="team-summary" class="small" style="margin:8px 0"></div>
+      <div class="tbl-wrap" style="margin-top:8px"><table>
+        <thead><tr><th>Committee</th><th>Expected</th><th>Registered</th><th>Name</th><th>Role</th><th>Phone</th><th>Login?</th></tr></thead>
+        <tbody id="team-tbody"></tbody>
+      </table></div>
+      <div class="btn-row" style="justify-content:flex-start;margin-top:10px">
+        <button class="sbtn" id="team-csv" type="button">⬇ Export roster (CSV)</button>
+      </div>
+    </div>
   </div>
- </div>
-</div>
-</div>
 
 </div></main>
 <footer id="site-footer"></footer>
@@ -192,143 +204,67 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/assets/site.js"></script>
 
-<!-- SINGLE, CONSOLIDATED SCRIPT -->
 <script>
-document.addEventListener("DOMContentLoaded", function()
-                          // tab handler — add to the forEach list and loader calls
-if (b.dataset.t === "team") loadTeam();
+document.addEventListener("DOMContentLoaded", function () {
+"use strict";
 
-var TEAM = [];
-async function loadTeam() {
-  var r = await HDYC.sb.rpc("team_roster");
-  if (r.error) { $("team-tbody").innerHTML = '<tr><td colspan="7" class="muted">' + HDYC.esc(r.error.message) + '</td></tr>'; return; }
-  TEAM = r.data || [];
-  var byC = {}, order = [];
-  TEAM.forEach(function (t) {
-    var c = t.committee || "(unassigned)";
-    if (!byC[c]) { byC[c] = { expected: t.expected || 0, rows: [] }; order.push(c); }
-    byC[c].rows.push(t);
-  });
-  order.sort();
-  $("team-summary").innerHTML = order.map(function (c) {
-    var b = byC[c];
-    var cls = b.rows.length >= b.expected ? "ok" : "warn";
-    return '<span class="badge ' + cls + '" style="margin-right:6px">' + HDYC.esc(c) + " " + b.rows.length + "/" + b.expected + "</span>";
-  }).join("");
-  $("team-tbody").innerHTML = order.map(function (c) {
-    return byC[c].rows.map(function (t, i) {
-      return "<tr>"
-        + (i === 0 ? '<td rowspan="' + byC[c].rows.length + '"><b>' + HDYC.esc(c) + "</b></td><td rowspan=\"" + byC[c].rows.length + '">' + byC[c].expected + "</td><td rowspan=\"" + byC[c].rows.length + '">' + byC[c].rows.length + "</td>" : "")
-        + "<td>" + HDYC.esc(t.full_name) + "</td>"
-        + "<td>" + HDYC.esc(t.role || "Member") + "</td>"
-        + "<td>" + HDYC.esc(t.phone || "—") + "</td>"
-        + '<td>' + (t.has_login ? '<span class="badge ok">Yes</span>' : '<span class="badge warn">Roster only</span>') + "</td></tr>";
-    }).join("");
-  }).join("") || '<tr><td colspan="7" class="muted">No team members yet. Add them in Supabase → team_members (full_name, subcommittee, role, phone).</td></tr>';
-}
-$("team-csv").onclick = function () {
-  if (!TEAM.length) return;
-  var cols = ["committee","expected","full_name","role","phone","has_login","active"];
-  var txt = "\ufeff" + cols.join(",") + "\r\n" + TEAM.map(function (t) { return cols.map(function (c) { return csvCell(t[c], c); }).join(","); }).join("\r\n");
-  var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
-  a.download = "hdyc-team-roster.csv"; document.body.appendChild(a); a.click(); a.remove();
-};
-  {var $ = function(i){return document.getElementById(i);};
-if (!window.HDYC || !HDYC.sb) { alert("Database not connected."); return; }
+var $ = function (i) { return document.getElementById(i); };
+var E = (window.HDYC && HDYC.esc) ? HDYC.esc : function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
+
+if (!window.HDYC || !HDYC.sb) { alert("Database not connected. Check that /assets/site.js loads."); return; }
 
 var P = [], PC = [], H = [], G = [];
-var activePhone = "", activeReg = null, activeParish = null, modalMode = 'individual';
+var activePhone = "", activeReg = null, activeParish = null, modalMode = "individual";
 var USER_ROLE = "";
+var ALL_TABS = ["overview","regs","groups","parish","lodging","announce","push","hunt","social","tickets","audit","analytics","broadcast","certs","comms","exports","team"];
 
-function n(v){return Number(v||0).toLocaleString("en-UG");}
-function bc(s){return s==="Paid"?"ok":(s==="Partial"?"warn":"bad");}
+function n(v) { return Number(v || 0).toLocaleString("en-UG"); }
+function bc(s) { return s === "Paid" ? "ok" : (s === "Partial" ? "warn" : "bad"); }
+function safe(fn) { try { fn(); } catch (e) { console.error(e); } }
 
-// 1. INITIALIZE TABS
-$("tabs").onclick = function(e) {
+// ---------- TABS ----------
+$("tabs").onclick = function (e) {
   var b = e.target.closest("button"); if (!b) return;
-  document.querySelectorAll("#tabs button").forEach(function(x){ x.classList.toggle("on", x === b); });
-  ["overview", "regs", "groups", "parish", "lodging", "announce", "push", "hunt", "social", "tickets", "audit", "analytics", "broadcast", "certs", "comms", "exports"].forEach(function(t){ 
+  document.querySelectorAll("#tabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
+  ALL_TABS.forEach(function (t) {
     var el = $("t-" + t);
-    if(el) el.classList.toggle("hidden", t !== b.dataset.t);
+    if (el) el.classList.toggle("hidden", t !== b.dataset.t);
   });
-  if (b.dataset.t === "hunt") loadHunt();
-  if (b.dataset.t === "audit") loadAudit();
-  if (b.dataset.t === "social") loadSocial();
-  if (b.dataset.t === "tickets") loadTickets();
-  if (b.dataset.t === "analytics") loadAnalytics();
+  var t = b.dataset.t;
+  if (t === "hunt") loadHunt();
+  if (t === "audit") loadAudit();
+  if (t === "social") loadSocial();
+  if (t === "tickets") loadTickets();
+  if (t === "analytics") loadAnalytics();
+  if (t === "team") loadTeam();
 };
 
-// 2. AUTH & ROLE CHECK
-async function init() {
-    try {
-        var session = await HDYC.sb.auth.getSession();
-        if (!session.data.session) { location.href = "/signin.html#team"; return; }
-        
-        // Fetch role securely using the new RPC (Fallback to Admin if it fails)
-        var roleQuery = await HDYC.sb.rpc("get_my_role");
-        if (roleQuery.data) USER_ROLE = roleQuery.data;
-        if (!USER_ROLE) {
-            alert("Your account has no dashboard role yet. Ask the Admin to assign one.");
-            await HDYC.sb.auth.signOut(); location.href = "/signin.html#team"; return;
-        }
-
-        var tm = await HDYC.sb.from("team_members").select("full_name").eq("user_id", session.data.session.user.id).limit(1);
-        $("who").textContent = (tm.data && tm.data[0] ? tm.data[0].full_name : "Admin") + " · " + USER_ROLE;
-        
-        // Show Treasury button only for Admin/Treasurer
-        if (USER_ROLE === "Admin" || USER_ROLE === "Treasurer") {
-            $("treasuryBtn").style.display = "inline-block";
-        }
-
-        // Apply Role-Based UI Hiding
-        // in init(), right after USER_ROLE is read:
-var ALLOWED = ["Admin","Treasurer","Protocol","Kitchen","Health","Secretariat"];
-if (ALLOWED.indexOf(USER_ROLE) === -1) {
-  alert("Your account (" + USER_ROLE + ") does not have Command Center access. Use the Tools page or ask an Admin.");
-  await HDYC.sb.auth.signOut(); location.href = "/signin.html#team"; return;
-}
-
+// ---------- ROLE RESTRICTIONS ----------
 function applyRoleRestrictions() {
   var TABS = {
-    Admin:      ["overview","regs","groups","parish","lodging","announce","push","hunt","social","tickets","audit","analytics","broadcast","certs","comms","exports","team","professionals"],
+    Admin:      ALL_TABS,
     Treasurer:  ["overview","parish","regs","comms","exports","team"],
-    Protocol:   ["overview","regs","audit","tickets","cards"],
+    Protocol:   ["overview","regs","audit","tickets"],
     Kitchen:    ["overview","lodging","tickets"],
-    Health:     ["overview","regs"],          // only sees participant detail (read-only)
-    Secretariat:["overview","regs","groups","lodging","tickets","cards","exports"]
+    Health:     ["overview","regs"],
+    Secretariat:["overview","regs","groups","lodging","tickets","exports","team"]
   };
   var allowed = TABS[USER_ROLE] || [];
   document.querySelectorAll("#tabs button").forEach(function (tab) {
-    if (allowed.indexOf(tab.dataset.t) === -1) tab.style.display = "none";
+    tab.style.display = allowed.indexOf(tab.dataset.t) === -1 ? "none" : "";
   });
-  // also hide Pay/Delete buttons in Individuals for Health
-  if (USER_ROLE === "Health") window.__READONLY = true;
+  if (USER_ROLE === "Health") {
+    var th = document.querySelector("#t-regs thead th:last-child");
+    if (th) th.style.display = "none";
+  }
 }
-        applyExportRoles();
-
-        $("out").onclick = async function(){ await HDYC.sb.auth.signOut(); location.href = "/signin.html"; };
-        await load();
-    } catch(e) {
-        $("kps").innerHTML = '<div class="alert err">Error loading dashboard: ' + e.message + '</div>';
-    }
-}
-
-function applyRoleRestrictions() {
-    var tabs = document.querySelectorAll("#tabs button");
-    tabs.forEach(function(tab) {
-        var t = tab.dataset.t;
-        if (USER_ROLE === "Treasurer" && !["overview", "parish", "regs", "comms", "exports"].includes(t)) tab.style.display = "none";
-        if (USER_ROLE === "Protocol" && !["overview", "regs", "audit", "tickets"].includes(t)) tab.style.display = "none";
-        if (USER_ROLE === "Kitchen" && !["overview", "lodging", "tickets"].includes(t)) tab.style.display = "none";
-    });
-}
-
-// ---------- CSV EXPORTS ----------
 function applyExportRoles() {
   document.querySelectorAll("#exp-grid [data-r]").forEach(function (el) {
     el.style.display = el.dataset.r.split(",").indexOf(USER_ROLE) > -1 ? "" : "none";
   });
 }
+
+// ---------- CSV HELPERS & EXPORTS ----------
 async function fetchAllRows(build) {
   var out = [], from = 0, step = 1000;
   for (;;) {
@@ -344,7 +280,7 @@ var PHONE_COLS = /phone|contact|msisdn/i;
 function csvCell(v, col) {
   if (v == null) v = ""; else if (typeof v === "object") v = JSON.stringify(v);
   v = String(v);
-  if (PHONE_COLS.test(col || "") && /^\+?\d{7,}$/.test(v)) return '="' + v + '"';   // keeps the leading 0 in Excel
+  if (PHONE_COLS.test(col || "") && /^\+?\d{7,}$/.test(v)) return '="' + v + '"';
   return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
 }
 function exportCSV(name, rows, cols) {
@@ -358,7 +294,7 @@ function exportCSV(name, rows, cols) {
   document.body.appendChild(a); a.click(); a.remove();
   $("exp-msg").innerHTML = '<span style="color:var(--ok)">✔ ' + rows.length + " rows exported.</span>";
 }
-function pick(rows, wanted) {   // keep only columns that exist
+function pick(rows, wanted) {
   if (!rows.length) return [];
   var have = Object.keys(rows[0]);
   return wanted.filter(function (c) { return have.indexOf(c) > -1; });
@@ -381,7 +317,7 @@ var EXPORTS = {
   contrib: async function () { exportCSV("parish-contributions", PC); },
   groups: async function () { exportCSV("groups", G); },
   lodging: async function () {
-    var rows = P.slice().sort(function (a, b) { return String(a.hostel || "~").localeCompare(String(b.hostel || "~")) || String(a.full_name).localeCompare(String(b.full_name)); });
+    var rows = P.slice().sort(function (a, b) { return String(a.hostel || "~").localeCompare(String(b.hostel || "~")) || String(a.full_name || "").localeCompare(String(b.full_name || "")); });
     exportCSV("lodging", rows, pick(rows, ["hostel", "reg_number", "full_name", "gender", "phone", "parish", "role"]));
   },
   payments: async function () { exportCSV("payments", await fetchAllRows(function () { return HDYC.sb.from("payments").select("*"); })); },
@@ -400,189 +336,296 @@ $("exp-grid").addEventListener("click", async function (e) {
   var b = e.target.closest("[data-exp]"); if (!b) return;
   b.disabled = true; $("exp-msg").textContent = "Preparing…";
   try { await EXPORTS[b.dataset.exp](); }
-  catch (err) { $("exp-msg").innerHTML = '<span style="color:var(--bad)">Export failed: ' + HDYC.esc(err.message || String(err)) + "</span>"; }
+  catch (err) { $("exp-msg").innerHTML = '<span style="color:var(--bad)">Export failed: ' + E(err.message || String(err)) + "</span>"; }
   b.disabled = false;
 });
 
-// 3. LOAD DATA
-async function load() {
-  var r1 = await HDYC.sb.rpc("get_dashboard_data");
-  var r2 = await HDYC.sb.from("hostels").select("*").order("name");
-  var r3 = await HDYC.sb.from("parish_contribution_status").select("*").order("parish");
-  var r4 = await HDYC.sb.from("group_status").select("*").order("name");
-  
-  if (r1.error) throw new Error(r1.error.message);
-  P = r1.data || []; H = r2.data || []; PC = r3.data || []; G = r4.data || [];
+// ---------- AUTH & INIT ----------
+async function init() {
+  try {
+    var session = await HDYC.sb.auth.getSession();
+    if (!session.data.session) { location.href = "/signin.html#team"; return; }
+    var user = session.data.session.user;
 
-  renderKPIs(); renderRegs(); renderGroups(); renderParish(); renderLodging();
+    var roleQuery = await HDYC.sb.rpc("get_my_role");
+    USER_ROLE = (roleQuery.data || "").trim();
+    if (!USER_ROLE) {
+      alert("Your account has no dashboard role yet. Ask the Admin to assign one.");
+      await HDYC.sb.auth.signOut(); location.href = "/signin.html#team"; return;
+    }
+
+    var ALLOWED = ["Admin","Treasurer","Protocol","Kitchen","Health","Secretariat"];
+    if (ALLOWED.indexOf(USER_ROLE) === -1) {
+      alert("Your role (" + USER_ROLE + ") does not have Command Center access.");
+      await HDYC.sb.auth.signOut(); location.href = "/signin.html#team"; return;
+    }
+
+    var fullName = user.email || "Staff";
+    try {
+      var tm = await HDYC.sb.from("team_members").select("full_name").eq("user_id", user.id).limit(1);
+      if (tm.data && tm.data[0] && tm.data[0].full_name) fullName = tm.data[0].full_name;
+    } catch (e) { /* ignore, fallback email */ }
+
+    $("who").textContent = fullName + " · " + USER_ROLE;
+    if (USER_ROLE === "Admin" || USER_ROLE === "Treasurer") $("treasuryBtn").style.display = "inline-block";
+
+    applyRoleRestrictions();
+    applyExportRoles();
+
+    $("out").onclick = async function () { await HDYC.sb.auth.signOut(); location.href = "/signin.html"; };
+
+    await load();
+  } catch (e) {
+    $("kps").innerHTML = '<div class="alert err">Error loading dashboard: ' + E(e.message || e) + "</div>";
+    $("prog-text").textContent = "Failed to load.";
+  }
+}
+
+// ---------- LOAD DATA ----------
+async function load() {
+  $("upd").textContent = "Loading…";
+  try {
+    var r1 = await HDYC.sb.rpc("get_dashboard_data");
+    if (r1.error) throw r1.error;
+    P = r1.data || [];
+  } catch (e) {
+    $("kps").innerHTML = '<div class="alert err">Could not load participants: ' + E(e.message || e) + "</div>";
+    $("upd").textContent = "Failed";
+    return;
+  }
+
+  try { var r2 = await HDYC.sb.from("hostels").select("*").order("name"); H = r2.data || []; } catch (e) { H = []; }
+  try { var r3 = await HDYC.sb.from("parish_contribution_status").select("*").order("parish"); PC = r3.data || []; } catch (e) { PC = []; }
+  try { var r4 = await HDYC.sb.from("group_status").select("*").order("name"); G = r4.data || []; } catch (e) { G = []; }
+
+  renderKPIs();
+  renderRegs();
+  renderGroups();
+  renderParish();
+  renderLodging();
   $("upd").textContent = "Updated " + new Date().toLocaleTimeString();
 }
 
-// 4. RENDER FUNCTIONS
+// ---------- RENDERS ----------
 function renderKPIs() {
   var totalReg = P.length;
-  var totalFee = P.reduce(function(s,x){ return s + Number(x.fee||0); }, 0);
-  var totalPaid = P.reduce(function(s,x){ return s + Number(x.paid||0); }, 0);
-  var totalBal = P.reduce(function(s,x){ return s + Number(x.balance||0); }, 0);
+  var totalFee = P.reduce(function (s, x) { return s + Number(x.fee || 0); }, 0);
+  var totalPaid = P.reduce(function (s, x) { return s + Number(x.paid || 0); }, 0);
+  var totalBal = P.reduce(function (s, x) { return s + Number(x.balance || 0); }, 0);
 
-  $("kps").innerHTML = 
+  $("kps").innerHTML =
     '<div class="kp"><b>' + n(totalReg) + '</b><span>Total Registered</span></div>'
-    + '<div class="kp"><b>' + n(P.filter(function(x){return x.checked_in;}).length) + '</b><span>Checked In</span></div>'
+    + '<div class="kp"><b>' + n(P.filter(function (x) { return x.checked_in; }).length) + '</b><span>Checked In</span></div>'
     + '<div class="kp"><b>UGX ' + n(totalPaid) + '</b><span>Fees Collected</span></div>'
     + '<div class="kp"><b>UGX ' + n(totalBal) + '</b><span>Outstanding</span></div>';
 
   var pct = totalFee > 0 ? Math.min(100, Math.round((totalPaid / totalFee) * 100)) : 0;
   $("prog-bar").style.width = pct + "%";
-  $("prog-text").innerHTML = '<b>' + pct + '%</b> of the expected UGX ' + n(totalFee) + ' has been collected.';
+  $("prog-text").innerHTML = "<b>" + pct + "%</b> of the expected UGX " + n(totalFee) + " has been collected.";
 }
 
 function renderRegs() {
   var q = ($("q").value || "").toLowerCase();
-  var rows = P.filter(function(x){
+  var rows = P.filter(function (x) {
     if (!q) return true;
-    return (x.reg_number + " " + x.full_name + " " + (x.phone||"") + " " + (x.parish||"")).toLowerCase().indexOf(q) > -1;
+    return ((x.reg_number || "") + " " + (x.full_name || "") + " " + (x.phone || "") + " " + (x.parish || "")).toLowerCase().indexOf(q) > -1;
   });
+  var readOnly = (USER_ROLE === "Health");
 
-  $("tbody").innerHTML = rows.map(function(x){
-    var waText = "Hi " + x.full_name.split(" ")[0] + ", this is DYC 2027. Your balance is UGX " + n(x.balance) + ". Please pay to secure your pass.";
-    var waLink = "https://wa.me/256" + (x.phone||"").replace(/^0/, "") + "?text=" + encodeURIComponent(waText);
-    
+  $("tbody").innerHTML = rows.map(function (x) {
+    var firstName = String(x.full_name || "Friend").split(" ")[0];
+    var waText = "Hi " + firstName + ", this is DYC 2027. Your balance is UGX " + n(x.balance) + ". Please pay to secure your pass.";
+    var waLink = "https://wa.me/256" + String(x.phone || "").replace(/^0/, "") + "?text=" + encodeURIComponent(waText);
+    var actions = "";
+    if (!readOnly) {
+      actions = (Number(x.balance || 0) > 0 ? '<button class="sbtn g" data-act="pay" data-reg="' + E(x.reg_number) + '" data-name="' + E(x.full_name || "").replace(/"/g, "&quot;") + '" data-bal="' + Number(x.balance || 0) + '" data-phone="' + E(x.phone || "") + '">Pay</button> ' : "")
+        + (Number(x.balance || 0) > 0 && x.phone ? '<a class="sbtn w" href="' + waLink + '" target="_blank" title="WhatsApp">💬</a>' : "")
+        + ' <button class="sbtn r" data-act="del" data-reg="' + E(x.reg_number) + '" data-name="' + E(x.full_name || "").replace(/"/g, "&quot;") + '" data-paid="' + Number(x.paid || 0) + '">🗑️</button>';
+    }
     return "<tr>"
-      + "<td><b>" + HDYC.esc(x.reg_number) + "</b></td>"
-            + '<td><a href="/participant.html?reg=' + encodeURIComponent(x.reg_number) + '" style="color:var(--navy);font-weight:700;text-decoration:underline">' + HDYC.esc(x.full_name) + '</a></td>'
-      + '<td><span class="badge" style="background:#e6eefb;color:var(--navy-2)">' + HDYC.esc(x.role || "Participant") + '</span></td>'
-      + "<td>" + HDYC.esc(x.parish||"") + "</td>"
-      + "<td>" + HDYC.esc(x.hostel||"—") + "</td>"
+      + "<td><b>" + E(x.reg_number || "") + "</b></td>"
+      + '<td><a href="/participant.html?reg=' + encodeURIComponent(x.reg_number || "") + '" style="color:var(--navy);font-weight:700;text-decoration:underline">' + E(x.full_name || "") + "</a></td>"
+      + '<td><span class="badge" style="background:#e6eefb;color:var(--navy-2)">' + E(x.role || "Participant") + "</span></td>"
+      + "<td>" + E(x.parish || "") + "</td>"
+      + "<td>" + E(x.hostel || "—") + "</td>"
       + "<td>" + n(x.paid) + " / " + n(x.fee) + "</td>"
-      + '<td><span class="badge ' + bc(x.payment_status) + '">' + x.payment_status + "</span></td>"
-      + "<td>"
-      + (x.balance > 0 ? '<button class="sbtn g" data-act="pay" data-reg="' + HDYC.esc(x.reg_number) + '" data-name="' + HDYC.esc(x.full_name).replace(/"/g, '&quot;') + '" data-bal="' + x.balance + '" data-phone="' + HDYC.esc(x.phone || "") + '">Pay</button> ' : "")
-      + (x.balance > 0 && x.phone ? '<a class="sbtn w" href="' + waLink + '" target="_blank" title="WhatsApp">💬</a>' : "")
-      + ' <button class="sbtn r" data-act="del" data-reg="' + HDYC.esc(x.reg_number) + '" data-name="' + HDYC.esc(x.full_name).replace(/"/g, '&quot;') + '" data-paid="' + x.paid + '">🗑️</button>'
-      + "</td></tr>";
+      + '<td><span class="badge ' + bc(x.payment_status) + '">' + E(x.payment_status || "Unpaid") + "</span></td>"
+      + (readOnly ? "" : "<td>" + actions + "</td>")
+      + "</tr>";
   }).join("") || '<tr><td colspan="8" class="muted">No registrations found.</td></tr>';
 }
 $("q").oninput = renderRegs;
 
 function renderGroups() {
-  $("group-tbody").innerHTML = G.map(function(x){
-    return "<tr><td><b>" + HDYC.esc(x.group_ref) + "</b></td><td>" + HDYC.esc(x.name) + "</td><td>" + HDYC.esc(x.parish) + "</td><td>" + x.member_count + "</td><td>" + n(x.total_fee) + "</td><td>" + n(x.total_paid) + "</td><td>" + n(x.total_balance) + '</td><td><span class="badge ' + bc(x.payment_status) + '">' + x.payment_status + '</span></td><td><button class="sbtn g" onclick="viewGroup(\'' + x.group_ref + '\')">View Cards</button></td></tr>';
-  }).join("") || '<tr><td colspan="8" class="muted">No groups found.</td></tr>';
+  $("group-tbody").innerHTML = G.map(function (x) {
+    return "<tr><td><b>" + E(x.group_ref || "") + "</b></td><td>" + E(x.name || "") + "</td><td>" + E(x.parish || "") + "</td><td>" + (x.member_count || 0) + "</td><td>" + n(x.total_fee) + "</td><td>" + n(x.total_paid) + "</td><td>" + n(x.total_balance) + '</td><td><span class="badge ' + bc(x.payment_status) + '">' + E(x.payment_status || "") + '</span></td><td><button class="sbtn g" onclick="viewGroup(\'' + E(x.group_ref || "") + '\')">View Cards</button></td></tr>';
+  }).join("") || '<tr><td colspan="9" class="muted">No groups found.</td></tr>';
 }
 
-window.viewGroup = async function(groupRef) {
+window.viewGroup = async function (groupRef) {
   $("g-title").textContent = "Group: " + groupRef;
   $("g-members").innerHTML = "<p class='muted'>Loading members...</p>";
   $("groupModal").classList.remove("hidden");
-
   var b = await HDYC.sb.rpc("badge_regs", { p_kind: "group", p_value: groupRef });
-  if (!b.data || !b.data.length) { $("g-members").innerHTML = "No members."; return; }
-  $("g-members").innerHTML = b.data.map(function(m){
-    return '<div style="display:flex; justify-content:space-between; padding:10px; border-bottom:1px solid #eee;"><div><b>' + HDYC.esc(m.full_name) + '</b><br><small>' + HDYC.esc(m.reg_number) + '</small></div><div style="color:' + (m.payment_status === 'Paid' ? 'green' : 'red') + '; font-weight:bold;">' + m.payment_status + '</div></div>';
+  if (b.error || !b.data || !b.data.length) { $("g-members").innerHTML = "No members."; return; }
+  $("g-members").innerHTML = b.data.map(function (m) {
+    return '<div style="display:flex; justify-content:space-between; padding:10px; border-bottom:1px solid #eee;"><div><b>' + E(m.full_name) + "</b><br><small>" + E(m.reg_number) + '</small></div><div style="color:' + (m.payment_status === "Paid" ? "green" : "red") + ';font-weight:bold;">' + E(m.payment_status) + "</div></div>";
   }).join("");
 };
 
 function renderParish() {
-  $("parish-tbody").innerHTML = PC.map(function(x){
-    return "<tr><td><b>" + HDYC.esc(x.parish) + "</b></td><td>" + HDYC.esc(x.vicariate) + "</td><td>" + n(x.due) + "</td><td>" + n(x.paid) + "</td><td>" + n(x.balance) + '</td><td><span class="badge ' + bc(x.status) + '">' + x.status + "</span></td><td>" + (x.balance > 0 ? '<button class="sbtn g" data-parish="' + HDYC.esc(x.parish) + '" data-bal="' + x.balance + '">Record</button>' : "✅") + "</td></tr>";
+  $("parish-tbody").innerHTML = PC.map(function (x) {
+    return "<tr><td><b>" + E(x.parish || "") + "</b></td><td>" + E(x.vicariate || "") + "</td><td>" + n(x.due) + "</td><td>" + n(x.paid) + "</td><td>" + n(x.balance) + '</td><td><span class="badge ' + bc(x.status) + '">' + E(x.status || "") + "</span></td><td>" + (Number(x.balance || 0) > 0 ? '<button class="sbtn g" data-parish="' + E(x.parish || "") + '" data-bal="' + Number(x.balance || 0) + '">Record</button>' : "✅") + "</td></tr>";
   }).join("") || '<tr><td colspan="7" class="muted">No parishes loaded.</td></tr>';
 }
 
 function renderLodging() {
-  $("h-list").innerHTML = H.map(function(h){
-    var occupied = P.filter(function(x){ return x.hostel === h.name; }).length;
-    var avail = h.capacity - occupied;
+  $("h-list").innerHTML = H.map(function (h) {
+    var occupied = P.filter(function (x) { return x.hostel === h.name; }).length;
+    var avail = Number(h.capacity || 0) - occupied;
     var badge = avail > 0 ? "ok" : "bad";
-    return "<tr><td><b>" + HDYC.esc(h.name) + "</b></td><td>" + HDYC.esc(h.gender) + "</td><td>" + h.capacity + "</td><td>" + occupied + '</td><td><span class="badge ' + badge + '">' + avail + "</span></td></tr>";
+    return "<tr><td><b>" + E(h.name || "") + "</b></td><td>" + E(h.gender || "") + "</td><td>" + (h.capacity || 0) + "</td><td>" + occupied + '</td><td><span class="badge ' + badge + '">' + avail + "</span></td></tr>";
   }).join("") || '<tr><td colspan="5" class="muted">No hostels added yet.</td></tr>';
 }
 
-// 5. SUB-LOADERS
+// ---------- SUB-LOADERS ----------
 async function loadAudit() {
-  var r = await HDYC.sb.from("scan_audit").select("*");
-  if (r.error) return;
-  $("audit-tbody").innerHTML = r.data.map(function(x){
-    return "<tr><td>" + new Date(x.scanned_at).toLocaleTimeString() + "</td><td>" + HDYC.esc(x.reg_number) + "</td><td>" + HDYC.esc(x.full_name) + "</td><td><b style='text-transform:uppercase;color:var(--navy)'>" + HDYC.esc(x.service) + "</b></td><td>" + HDYC.esc(x.gate) + "</td><td>Staff</td></tr>";
+  var r = await HDYC.sb.from("scan_audit").select("*").order("scanned_at", { ascending: false }).limit(200);
+  if (r.error) { $("audit-tbody").innerHTML = '<tr><td colspan="6" class="muted">' + E(r.error.message) + "</td></tr>"; return; }
+  $("audit-tbody").innerHTML = (r.data || []).map(function (x) {
+    return "<tr><td>" + new Date(x.scanned_at).toLocaleTimeString() + "</td><td>" + E(x.reg_number || "") + "</td><td>" + E(x.full_name || "") + "</td><td><b style='text-transform:uppercase;color:var(--navy)'>" + E(x.service || "") + "</b></td><td>" + E(x.gate || "") + "</td><td>" + E(x.scanned_by || "Staff") + "</td></tr>";
   }).join("") || '<tr><td colspan="6" class="muted">No scans yet.</td></tr>';
 }
 
 async function loadAnalytics() {
   var r = await HDYC.sb.from("attendance_analytics").select("*");
-  if (r.error || !r.data) return;
-  $("analytics-tbody").innerHTML = r.data.map(function(x){
-    return "<tr><td><b style='text-transform:uppercase'>" + HDYC.esc(x.service) + "</b></td><td>" + HDYC.esc(x.period) + "</td><td><b>" + x.total_scanned + "</b></td></tr>";
+  if (r.error || !r.data) { $("analytics-tbody").innerHTML = '<tr><td colspan="3" class="muted">Could not load analytics.</td></tr>'; return; }
+  $("analytics-tbody").innerHTML = r.data.map(function (x) {
+    return "<tr><td><b style='text-transform:uppercase'>" + E(x.service || "") + "</b></td><td>" + E(x.period || "") + "</td><td><b>" + (x.total_scanned || 0) + "</b></td></tr>";
   }).join("") || '<tr><td colspan="3" class="muted">No scans recorded yet.</td></tr>';
 }
 
 async function loadHunt() {
   var r = await HDYC.sb.from("scavenger_submissions").select("*, participants(full_name, parish), scavenger_tasks(title)").eq("status", "Pending").order("created_at");
-  if (r.error || !r.data) return;
-  $("hunt-list").innerHTML = r.data.map(function(x){
-    return '<div class="card" style="padding:0; overflow:hidden; display:flex; flex-direction:column"><img src="' + HDYC.esc(x.photo_url) + '" style="width:100%; height:200px; object-fit:cover;"><div style="padding:12px; flex:1; display:flex; flex-direction:column"><b style="color:var(--navy); font-size:.9rem">' + HDYC.esc(x.scavenger_tasks.title) + '</b><div class="small muted" style="margin-bottom:10px">By: ' + HDYC.esc(x.participants.full_name) + '</div><div style="margin-top:auto; display:flex; gap:8px"><button class="sbtn g" style="flex:1" onclick="reviewHunt(\'' + x.id + '\', \'Approved\')">Approve</button><button class="sbtn r" style="flex:1" onclick="reviewHunt(\'' + x.id + '\', \'Rejected\')">Reject</button></div></div></div>';
+  if (r.error || !r.data) { $("hunt-list").innerHTML = '<p class="muted">No pending submissions.</p>'; return; }
+  $("hunt-list").innerHTML = r.data.map(function (x) {
+    var taskTitle = (x.scavenger_tasks && x.scavenger_tasks.title) || "Task";
+    var who = (x.participants && x.participants.full_name) || "—";
+    return '<div class="card" style="padding:0;overflow:hidden;display:flex;flex-direction:column"><img src="' + E(x.photo_url) + '" style="width:100%;height:200px;object-fit:cover;"><div style="padding:12px;flex:1;display:flex;flex-direction:column"><b style="color:var(--navy);font-size:.9rem">' + E(taskTitle) + '</b><div class="small muted" style="margin-bottom:10px">By: ' + E(who) + '</div><div style="margin-top:auto;display:flex;gap:8px"><button class="sbtn g" style="flex:1" onclick="reviewHunt(\'' + E(x.id) + '\',\'Approved\')">Approve</button><button class="sbtn r" style="flex:1" onclick="reviewHunt(\'' + E(x.id) + '\',\'Rejected\')">Reject</button></div></div></div>';
   }).join("") || '<p class="muted">No pending submissions.</p>';
 }
 
 async function loadSocial() {
   var r = await HDYC.sb.from("social_photos").select("*, participants(full_name)").eq("is_approved", false).order("created_at");
-  if (r.error || !r.data) return;
-  $("social-list").innerHTML = r.data.map(function(x){
-    return '<div class="card" style="padding:0; overflow:hidden; display:flex; flex-direction:column"><img src="' + HDYC.esc(x.photo_url) + '" style="width:100%; height:200px; object-fit:cover;"><div style="padding:12px; flex:1; display:flex; flex-direction:column"><b style="color:var(--navy); font-size:.9rem">' + HDYC.esc(x.caption || "No caption") + '</b><div class="small muted" style="margin-bottom:10px">By: ' + HDYC.esc(x.participants.full_name) + '</div><div style="margin-top:auto; display:flex; gap:8px"><button class="sbtn g" style="flex:1" onclick="reviewSocial(\'' + x.id + '\', true)">Approve</button><button class="sbtn r" style="flex:1" onclick="reviewSocial(\'' + x.id + '\', false)">Delete</button></div></div></div>';
+  if (r.error || !r.data) { $("social-list").innerHTML = '<p class="muted">No pending photos.</p>'; return; }
+  $("social-list").innerHTML = r.data.map(function (x) {
+    var who = (x.participants && x.participants.full_name) || "—";
+    return '<div class="card" style="padding:0;overflow:hidden;display:flex;flex-direction:column"><img src="' + E(x.photo_url) + '" style="width:100%;height:200px;object-fit:cover;"><div style="padding:12px;flex:1;display:flex;flex-direction:column"><b style="color:var(--navy);font-size:.9rem">' + E(x.caption || "No caption") + '</b><div class="small muted" style="margin-bottom:10px">By: ' + E(who) + '</div><div style="margin-top:auto;display:flex;gap:8px"><button class="sbtn g" style="flex:1" onclick="reviewSocial(\'' + E(x.id) + '\',true)">Approve</button><button class="sbtn r" style="flex:1" onclick="reviewSocial(\'' + E(x.id) + '\',false)">Delete</button></div></div></div>';
   }).join("") || '<p class="muted">No pending photos.</p>';
 }
 
 async function loadTickets() {
   var r = await HDYC.sb.from("support_tickets").select("*, participants(full_name, reg_number)").order("created_at", { ascending: false });
-  if (r.error || !r.data) return;
-  $("ticket-list").innerHTML = r.data.map(function(t){
-    var badgeClass = t.status === 'Open' ? 'warn' : 'ok';
-    return '<div style="border-bottom:1px solid var(--line); padding:12px 0"><div style="display:flex; justify-content:space-between; align-items:flex-start"><div><b>' + HDYC.esc(t.subject) + '</b> <span class="badge ' + badgeClass + '">' + t.status + '</span></div><div class="small muted">' + new Date(t.created_at).toLocaleDateString() + '</div></div><p class="small" style="margin:4px 0">' + HDYC.esc(t.message) + '</p><div class="small muted">From: ' + HDYC.esc(t.participants.full_name) + ' (' + HDYC.esc(t.participants.reg_number) + ')</div>' + (t.status === 'Open' ? '<div style="margin-top:8px"><input id="reply-' + t.id + '" placeholder="Type admin reply..." style="width:100%; margin-bottom:6px"><button class="sbtn g" onclick="replyTicket(\'' + t.id + '\')">Resolve & Reply</button></div>' : '<div class="small" style="margin-top:6px; color:var(--navy)"><b>Reply:</b> ' + HDYC.esc(t.admin_reply) + '</div>') + '</div>';
+  if (r.error || !r.data) { $("ticket-list").innerHTML = '<p class="muted">No support tickets.</p>'; return; }
+  $("ticket-list").innerHTML = r.data.map(function (t) {
+    var badgeClass = t.status === "Open" ? "warn" : "ok";
+    var who = t.participants ? (t.participants.full_name + " (" + t.participants.reg_number + ")") : "—";
+    return '<div style="border-bottom:1px solid var(--line);padding:12px 0"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div><b>' + E(t.subject || "") + '</b> <span class="badge ' + badgeClass + '">' + E(t.status || "") + '</span></div><div class="small muted">' + new Date(t.created_at).toLocaleDateString() + '</div></div><p class="small" style="margin:4px 0">' + E(t.message || "") + '</p><div class="small muted">From: ' + E(who) + "</div>" + (t.status === "Open" ? '<div style="margin-top:8px"><input id="reply-' + E(t.id) + '" placeholder="Type admin reply..." style="width:100%;margin-bottom:6px"><button class="sbtn g" onclick="replyTicket(\'' + E(t.id) + '\')">Resolve & Reply</button></div>' : '<div class="small" style="margin-top:6px;color:var(--navy)"><b>Reply:</b> ' + E(t.admin_reply || "") + "</div>") + "</div>";
   }).join("") || '<p class="muted">No support tickets.</p>';
 }
 
-window.reviewHunt = async function(id, status) {
+// ---------- TEAM ----------
+var TEAM = [];
+async function loadTeam() {
+  $("team-tbody").innerHTML = '<tr><td colspan="7" class="muted">Loading…</td></tr>';
+  var r = await HDYC.sb.rpc("team_roster");
+  if (r.error) {
+    $("team-tbody").innerHTML = '<tr><td colspan="7" class="muted">' + E(r.error.message) + " — run 27_subcommittees.sql to enable Team.</td></tr>";
+    $("team-summary").innerHTML = "";
+    return;
+  }
+  TEAM = r.data || [];
+  var byC = {}, order = [];
+  TEAM.forEach(function (t) {
+    var c = t.committee || "(unassigned)";
+    if (!byC[c]) { byC[c] = { expected: t.expected || 0, rows: [] }; order.push(c); }
+    byC[c].rows.push(t);
+  });
+  order.sort();
+  $("team-summary").innerHTML = order.map(function (c) {
+    var b = byC[c], cls = b.rows.length >= b.expected ? "ok" : "warn";
+    return '<span class="badge ' + cls + '" style="margin-right:6px">' + E(c) + " " + b.rows.length + "/" + b.expected + "</span>";
+  }).join("");
+
+  var rowsHtml = "";
+  order.forEach(function (c) {
+    var b = byC[c];
+    b.rows.forEach(function (t, i) {
+      rowsHtml += "<tr>"
+        + (i === 0 ? '<td rowspan="' + b.rows.length + '"><b>' + E(c) + "</b></td>"
+                   + '<td rowspan="' + b.rows.length + '">' + b.expected + "</td>"
+                   + '<td rowspan="' + b.rows.length + '">' + b.rows.length + "</td>" : "")
+        + "<td>" + E(t.full_name || "") + "</td>"
+        + "<td>" + E(t.role || "Member") + "</td>"
+        + "<td>" + E(t.phone || "—") + "</td>"
+        + "<td>" + (t.has_login ? '<span class="badge ok">Yes</span>' : '<span class="badge warn">Roster only</span>') + "</td></tr>";
+    });
+  });
+  $("team-tbody").innerHTML = rowsHtml || '<tr><td colspan="7" class="muted">No team members yet. Add rows to team_members (full_name, role, subcommittee, phone).</td></tr>';
+}
+$("team-csv").onclick = function () {
+  if (!TEAM.length) return HDYC.toast("Nothing to export yet.", "err");
+  var cols = ["committee","full_name","role","phone","has_login","active"];
+  var txt = "\ufeff" + cols.join(",") + "\r\n" + TEAM.map(function (t) { return cols.map(function (c) { return csvCell(t[c], c); }).join(","); }).join("\r\n");
+  var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
+  a.download = "hdyc-team-roster.csv"; document.body.appendChild(a); a.click(); a.remove();
+};
+
+// ---------- ACTIONS ----------
+window.reviewHunt = async function (id, status) {
   await HDYC.sb.from("scavenger_submissions").update({ status: status }).eq("id", id);
   HDYC.toast("Submission " + status, "ok"); loadHunt();
 };
-
-window.reviewSocial = async function(id, approve) {
+window.reviewSocial = async function (id, approve) {
   if (approve) await HDYC.sb.from("social_photos").update({ is_approved: true }).eq("id", id);
   else await HDYC.sb.from("social_photos").delete().eq("id", id);
   HDYC.toast("Photo updated", "ok"); loadSocial();
 };
-
-window.replyTicket = async function(id) {
-  var reply = document.getElementById("reply-" + id).value.trim();
+window.replyTicket = async function (id) {
+  var input = document.getElementById("reply-" + id);
+  var reply = input ? input.value.trim() : "";
   if (!reply) return alert("Type a reply.");
-  await HDYC.sb.from("support_tickets").update({ status: 'Resolved', admin_reply: reply }).eq("id", id);
+  await HDYC.sb.from("support_tickets").update({ status: "Resolved", admin_reply: reply }).eq("id", id);
   HDYC.toast("Ticket resolved", "ok"); loadTickets();
 };
 
-// 6. ACTIONS
-$("h-add").onclick = async function() {
+$("h-add").onclick = async function () {
   var name = $("h-name").value.trim(), gender = $("h-gender").value, cap = parseInt($("h-cap").value, 10);
   if (!name || !(cap > 0)) return alert("Enter a valid name and capacity.");
-  await HDYC.sb.from("hostels").insert({ name: name, gender: gender, capacity: cap });
+  var r = await HDYC.sb.from("hostels").insert({ name: name, gender: gender, capacity: cap });
+  if (r.error) return alert(r.error.message);
+  $("h-name").value = "";
   load();
 };
 
-$("auto-assign-btn").onclick = async function() {
+$("auto-assign-btn").onclick = async function () {
   if (!confirm("Assign hostels to all unplaced participants?")) return;
   var r = await HDYC.sb.rpc("auto_assign_lodging");
   if (r.error) return alert(r.error.message);
-  $("assign-msg").innerHTML = '<span style="color:var(--ok)">✅ Assigned ' + r.data.assigned + ' participants.</span>';
+  $("assign-msg").innerHTML = '<span style="color:var(--ok)">✅ Assigned ' + r.data.assigned + " participants.</span>";
   load();
 };
 
-document.addEventListener("click", async function(e){
+document.addEventListener("click", async function (e) {
   var b = e.target.closest("[data-act], [data-parish]"); if (!b) return;
-  
+
   if (b.dataset.act === "pay") {
-    modalMode = 'individual'; activeReg = b.dataset.reg; activePhone = b.dataset.phone || "";
+    modalMode = "individual"; activeReg = b.dataset.reg; activePhone = b.dataset.phone || "";
     $("modal-title").textContent = "💵 Record Payment";
-    $("m-sub").innerHTML = "For: <b>" + b.dataset.name + "</b> (" + activeReg + ")<br>Outstanding: <b>UGX " + n(b.dataset.bal) + "</b>";
+    $("m-sub").innerHTML = "For: <b>" + E(b.dataset.name) + "</b> (" + E(activeReg) + ")<br>Outstanding: <b>UGX " + n(b.dataset.bal) + "</b>";
     $("m-amt").value = b.dataset.bal;
     $("payModal").classList.remove("hidden");
-  } 
+  }
   else if (b.dataset.act === "del") {
     var name = b.dataset.name, paid = parseInt(b.dataset.paid, 10);
     var warning = paid > 0 ? "⚠️ WARNING: " + name + " has already paid UGX " + paid.toLocaleString() + ".\n\nDeleting them will also delete their payment record. Continue?" : "Are you sure you want to delete " + name + "?";
@@ -594,22 +637,22 @@ document.addEventListener("click", async function(e){
     HDYC.toast(name + " deleted.", "ok"); load();
   }
   else if (b.dataset.parish) {
-    modalMode = 'parish'; activeParish = b.dataset.parish;
+    modalMode = "parish"; activeParish = b.dataset.parish;
     $("modal-title").textContent = "⛪ Record Parish Contribution";
-    $("m-sub").innerHTML = "For: <b>" + activeParish + "</b><br>Outstanding: <b>UGX " + n(b.dataset.bal) + "</b>";
+    $("m-sub").innerHTML = "For: <b>" + E(activeParish) + "</b><br>Outstanding: <b>UGX " + n(b.dataset.bal) + "</b>";
     $("m-amt").value = b.dataset.bal;
     $("payModal").classList.remove("hidden");
   }
 });
 
-$("m-cancel").onclick = function() { $("payModal").classList.add("hidden"); };
+$("m-cancel").onclick = function () { $("payModal").classList.add("hidden"); };
 
-$("m-save").onclick = async function() {
+$("m-save").onclick = async function () {
   var amt = parseInt($("m-amt").value, 10);
   if (!(amt > 0)) return alert("Enter a valid amount.");
   var b = this; b.disabled = true; b.textContent = "Saving...";
   var r;
-  if (modalMode === 'individual') {
+  if (modalMode === "individual") {
     r = await HDYC.sb.rpc("record_payment", { p_reg: activeReg, p_amount: amt, p_method: $("m-method").value, p_reference: $("m-ref").value.trim(), p_note: "Dashboard" });
   } else {
     r = await HDYC.sb.rpc("record_parish_contribution", { p_parish: activeParish, p_amount: amt, p_method: $("m-method").value, p_reference: $("m-ref").value.trim(), p_note: "Dashboard" });
@@ -618,13 +661,17 @@ $("m-save").onclick = async function() {
   if (r.error) return alert(r.error.message);
   $("payModal").classList.add("hidden");
   HDYC.toast("Payment recorded", "ok");
-  if (modalMode === 'individual' && activePhone) {
-    HDYC.sms("paid", activeReg, activePhone).then(function (j) { if (j && j.ok && !j.skipped) HDYC.toast("Confirmation SMS sent", "ok"); });
+  if (modalMode === "individual" && activePhone && window.HDYC && typeof HDYC.sms === "function") {
+    try {
+      Promise.resolve(HDYC.sms("paid", activeReg, activePhone)).then(function (j) {
+        if (j && j.ok && !j.skipped) HDYC.toast("Confirmation SMS sent", "ok");
+      }).catch(function () {});
+    } catch (e) {}
   }
   load();
 };
 
-$("a-go").onclick = async function() {
+$("a-go").onclick = async function () {
   var title = $("a-title").value.trim(), body = $("a-body").value.trim();
   if (!title || !body) return $("a-msg").textContent = "Fill in both fields.";
   var b = this; b.disabled = true;
@@ -635,62 +682,63 @@ $("a-go").onclick = async function() {
   $("a-msg").innerHTML = '<span style="color:var(--ok)">✅ Sent!</span>';
 };
 
-$("p-go").onclick = async function() {
+$("p-go").onclick = async function () {
   var title = $("p-title").value.trim(), body = $("p-body").value.trim();
   if (!title || !body) return $("p-msg").textContent = "Enter both fields.";
   var b = this; b.disabled = true;
-  var r = await HDYC.sb.functions.invoke('send-push', { body: { title: title, body: body } });
+  var r = await HDYC.sb.functions.invoke("send-push", { body: { title: title, body: body } });
   b.disabled = false;
-  if (r.error) return $("p-msg").innerHTML = '<span style="color:var(--bad)">Error: ' + r.error.message + '</span>';
+  if (r.error) return $("p-msg").innerHTML = '<span style="color:var(--bad)">Error: ' + E(r.error.message) + "</span>";
   $("p-title").value = ""; $("p-body").value = "";
   $("p-msg").innerHTML = '<span style="color:var(--ok)">✅ Push sent!</span>';
 };
 
-$("e-go").onclick = async function() {
+$("e-go").onclick = async function () {
   var title = $("e-title").value.trim(), body = $("e-body").value.trim();
   if (!title || !body) return $("e-msg").textContent = "Enter both fields.";
   if (!confirm("Send EMERGENCY alert to everyone?")) return;
   var b = this; b.disabled = true;
-  var r = await HDYC.sb.functions.invoke('send-push', { body: { title: "🚨 " + title, body: body } });
+  var r = await HDYC.sb.functions.invoke("send-push", { body: { title: "🚨 " + title, body: body } });
   b.disabled = false;
-  if (r.error) return $("e-msg").innerHTML = '<span style="color:var(--bad)">Error: ' + r.error.message + '</span>';
+  if (r.error) return $("e-msg").innerHTML = '<span style="color:var(--bad)">Error: ' + E(r.error.message) + "</span>";
   $("e-title").value = ""; $("e-body").value = "";
   $("e-msg").innerHTML = '<span style="color:var(--ok)">✅ Emergency alert sent!</span>';
 };
 
-$("cert-go").onclick = async function() {
+$("cert-go").onclick = async function () {
   var reg = $("cert-reg").value.trim().toUpperCase();
   if (!reg) return $("cert-msg").textContent = "Enter a reg number.";
   var b = this; b.disabled = true;
-  var r = await HDYC.sb.functions.invoke('generate-certificates', { body: { reg_number: reg } });
+  var r = await HDYC.sb.functions.invoke("generate-certificates", { body: { reg_number: reg } });
   b.disabled = false;
-  if (r.error) return $("cert-msg").innerHTML = '<span style="color:var(--bad)">Error: ' + r.error.message + '</span>';
-  $("cert-msg").innerHTML = '<span style="color:var(--ok)">✅ Certificate sent!</span><br><a href="' + r.data.url + '" target="_blank">Download PDF</a>';
+  if (r.error) return $("cert-msg").innerHTML = '<span style="color:var(--bad)">Error: ' + E(r.error.message) + "</span>";
+  $("cert-msg").innerHTML = '<span style="color:var(--ok)">✅ Certificate sent!</span><br><a href="' + E(r.data && r.data.url || "") + '" target="_blank">Download PDF</a>';
 };
 
-$("btn-unpaid").onclick = async function() {
+$("btn-unpaid").onclick = async function () {
   if (!confirm("Send WhatsApp reminders to unpaid participants?")) return;
   var b = this; b.disabled = true; b.textContent = "Sending...";
-  var r = await HDYC.sb.functions.invoke('send-reminders', { body: { type: 'unpaid' } });
+  var r = await HDYC.sb.functions.invoke("send-reminders", { body: { type: "unpaid" } });
   b.disabled = false; b.textContent = "Send Unpaid Reminders";
-  if (r.error) return $("msg-unpaid").innerHTML = '<span style="color:var(--bad)">Error: ' + r.error.message + '</span>';
-  $("msg-unpaid").innerHTML = '<span style="color:var(--ok)">✅ Sent to ' + r.data.sent + ' people!</span>';
+  if (r.error) return $("msg-unpaid").innerHTML = '<span style="color:var(--bad)">Error: ' + E(r.error.message) + "</span>";
+  $("msg-unpaid").innerHTML = '<span style="color:var(--ok)">✅ Sent to ' + (r.data && r.data.sent || 0) + " people!</span>";
 };
 
-$("btn-broadcast").onclick = async function() {
+$("btn-broadcast").onclick = async function () {
   var msg = $("comms-msg").value.trim();
   if (!msg) return alert("Enter a message.");
   if (!confirm("Send broadcast to all subscribers?")) return;
   var b = this; b.disabled = true;
-  var r = await HDYC.sb.functions.invoke('send-reminders', { body: { type: 'broadcast', customMessage: msg } });
+  var r = await HDYC.sb.functions.invoke("send-reminders", { body: { type: "broadcast", customMessage: msg } });
   b.disabled = false;
-  if (r.error) return $("msg-broadcast").innerHTML = '<span style="color:var(--bad)">Error: ' + r.error.message + '</span>';
+  if (r.error) return $("msg-broadcast").innerHTML = '<span style="color:var(--bad)">Error: ' + E(r.error.message) + "</span>";
   $("msg-broadcast").innerHTML = '<span style="color:var(--ok)">✅ Broadcast sent!</span>';
 };
 
 $("refresh").onclick = load;
+
 init();
 });
 </script>
 </body>
-</html>
+  </html>
