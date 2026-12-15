@@ -64,6 +64,7 @@
     <button data-t="comms" style="color:#0369a1">📱 SMS / WhatsApp</button>
     <button data-t="exports" style="color:#1f8f4e">⬇ Exports</button>
     <button data-t="team">👥 Team</button>
+    <button data-t="gamebank" style="color:#7c3aed">🎮 Game Bank</button>
   </div>
 
   <!-- OVERVIEW -->
@@ -178,7 +179,7 @@
     </div>
   </div>
 
-  <!-- TEAM (proper sibling, not inside comms) -->
+  <!-- TEAM -->
   <div id="t-team" class="hidden">
     <div class="card">
       <h3>👥 Organizing Team — by committee</h3>
@@ -190,6 +191,76 @@
       </table></div>
       <div class="btn-row" style="justify-content:flex-start;margin-top:10px">
         <button class="sbtn" id="team-csv" type="button">⬇ Export roster (CSV)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME BANK (Admin only) -->
+  <div id="t-gamebank" class="hidden">
+    <div class="card">
+      <h3 style="margin-top:0">🎮 Game Question Bank</h3>
+      <p class="small muted">Every question the Bible Marathon can serve. Each session picks 3 easy → 6 moderate → 6 hard, never repeating a question a player has already seen.</p>
+      <div class="kps" id="gb-kpis" style="margin-bottom:12px"></div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <input id="gb-q" placeholder="Search question or explanation…" style="flex:1;min-width:180px;padding:10px">
+        <select id="gb-diff" style="min-width:150px;padding:10px">
+          <option value="">All difficulties</option>
+          <option value="easy">Easy</option>
+          <option value="moderate">Moderate</option>
+          <option value="hard">Hard</option>
+        </select>
+        <button class="btn btn-gold" id="gb-new" type="button">➕ Add question</button>
+        <button class="sbtn" id="gb-csv-out" type="button">⬇ Export CSV</button>
+      </div>
+
+      <div id="gb-form" class="card hidden" style="margin-bottom:14px;background:#fbfcfe;border:1px dashed var(--line)">
+        <h4 id="gb-form-title" style="margin-top:0">Add question</h4>
+        <input type="hidden" id="gb-f-id">
+        <div class="field"><label>Question</label><input id="gb-f-q"></div>
+        <div class="field"><label>Option A (1st)</label><input id="gb-f-a"></div>
+        <div class="field"><label>Option B (2nd)</label><input id="gb-f-b"></div>
+        <div class="field"><label>Option C (3rd)</label><input id="gb-f-c"></div>
+        <div class="field"><label>Option D (4th)</label><input id="gb-f-d"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="field"><label>Correct option</label>
+            <select id="gb-f-correct">
+              <option value="0">A — 1st option</option>
+              <option value="1">B — 2nd option</option>
+              <option value="2">C — 3rd option</option>
+              <option value="3">D — 4th option</option>
+            </select>
+          </div>
+          <div class="field"><label>Difficulty</label>
+            <select id="gb-f-diff">
+              <option value="easy">Easy</option>
+              <option value="moderate">Moderate</option>
+              <option value="hard">Hard</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label>Explanation (shown after a wrong answer — optional)</label><textarea id="gb-f-ex" rows="2"></textarea></div>
+        <div class="btn-row" style="justify-content:flex-start">
+          <button class="btn btn-navy" id="gb-f-save" type="button">Save question</button>
+          <button class="btn btn-ghost dark" id="gb-f-cancel" type="button">Cancel</button>
+        </div>
+      </div>
+
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Question</th><th>Difficulty</th><th>Correct</th><th>All options</th><th>Actions</th></tr></thead>
+        <tbody id="gb-tbody"></tbody>
+      </table></div>
+
+      <div class="card" style="margin-top:14px;background:#fbfcfe">
+        <h4 style="margin-top:0">📋 Paste CSV to import</h4>
+        <p class="small muted">One question per line, comma- or tab-separated:
+          <code>question, A, B, C, D, correct(1-4), difficulty(easy|moderate|hard), explanation</code>
+          — explanation optional. Commas inside a field must be wrapped in double quotes. Duplicates are skipped.</p>
+        <div class="field"><textarea id="gb-csv" rows="6" placeholder="Who built the ark?,Moses,Noah,Abraham,David,2,easy,Genesis 6&#10;Which apostle denied Jesus?,John,Peter,James,Andrew,2,easy,Luke 22"></textarea></div>
+        <div class="btn-row" style="justify-content:flex-start;align-items:center">
+          <button class="btn btn-gold" id="gb-import" type="button">Import questions</button>
+          <span class="small muted" id="gb-import-msg"></span>
+        </div>
       </div>
     </div>
   </div>
@@ -216,11 +287,10 @@ if (!window.HDYC || !HDYC.sb) { alert("Database not connected. Check that /asset
 var P = [], PC = [], H = [], G = [];
 var activePhone = "", activeReg = null, activeParish = null, modalMode = "individual";
 var USER_ROLE = "";
-var ALL_TABS = ["overview","regs","groups","parish","lodging","announce","push","hunt","social","tickets","audit","analytics","broadcast","certs","comms","exports","team"];
+var ALL_TABS = ["overview","regs","groups","parish","lodging","announce","push","hunt","social","tickets","audit","analytics","broadcast","certs","comms","exports","team","gamebank"];
 
 function n(v) { return Number(v || 0).toLocaleString("en-UG"); }
 function bc(s) { return s === "Paid" ? "ok" : (s === "Partial" ? "warn" : "bad"); }
-function safe(fn) { try { fn(); } catch (e) { console.error(e); } }
 
 // ---------- TABS ----------
 $("tabs").onclick = function (e) {
@@ -237,6 +307,7 @@ $("tabs").onclick = function (e) {
   if (t === "tickets") loadTickets();
   if (t === "analytics") loadAnalytics();
   if (t === "team") loadTeam();
+  if (t === "gamebank") loadGameBank();
 };
 
 // ---------- ROLE RESTRICTIONS ----------
@@ -264,7 +335,7 @@ function applyExportRoles() {
   });
 }
 
-// ---------- CSV HELPERS & EXPORTS ----------
+// ---------- CSV HELPERS ----------
 async function fetchAllRows(build) {
   var out = [], from = 0, step = 1000;
   for (;;) {
@@ -299,6 +370,7 @@ function pick(rows, wanted) {
   var have = Object.keys(rows[0]);
   return wanted.filter(function (c) { return have.indexOf(c) > -1; });
 }
+
 var EXPORTS = {
   people: async function () { exportCSV("registrations", P); },
   unpaid: async function () {
@@ -364,7 +436,7 @@ async function init() {
     try {
       var tm = await HDYC.sb.from("team_members").select("full_name").eq("user_id", user.id).limit(1);
       if (tm.data && tm.data[0] && tm.data[0].full_name) fullName = tm.data[0].full_name;
-    } catch (e) { /* ignore, fallback email */ }
+    } catch (e) { /* ignore */ }
 
     $("who").textContent = fullName + " · " + USER_ROLE;
     if (USER_ROLE === "Admin" || USER_ROLE === "Treasurer") $("treasuryBtn").style.display = "inline-block";
@@ -540,7 +612,7 @@ async function loadTeam() {
   $("team-tbody").innerHTML = '<tr><td colspan="7" class="muted">Loading…</td></tr>';
   var r = await HDYC.sb.rpc("team_roster");
   if (r.error) {
-    $("team-tbody").innerHTML = '<tr><td colspan="7" class="muted">' + E(r.error.message) + " — run 27_subcommittees.sql to enable Team.</td></tr>";
+    $("team-tbody").innerHTML = '<tr><td colspan="7" class="muted">' + E(r.error.message) + " — run 27_team_setup.sql to enable Team.</td></tr>";
     $("team-summary").innerHTML = "";
     return;
   }
@@ -581,164 +653,116 @@ $("team-csv").onclick = function () {
   a.download = "hdyc-team-roster.csv"; document.body.appendChild(a); a.click(); a.remove();
 };
 
-// ---------- ACTIONS ----------
-window.reviewHunt = async function (id, status) {
-  await HDYC.sb.from("scavenger_submissions").update({ status: status }).eq("id", id);
-  HDYC.toast("Submission " + status, "ok"); loadHunt();
-};
-window.reviewSocial = async function (id, approve) {
-  if (approve) await HDYC.sb.from("social_photos").update({ is_approved: true }).eq("id", id);
-  else await HDYC.sb.from("social_photos").delete().eq("id", id);
-  HDYC.toast("Photo updated", "ok"); loadSocial();
-};
-window.replyTicket = async function (id) {
-  var input = document.getElementById("reply-" + id);
-  var reply = input ? input.value.trim() : "";
-  if (!reply) return alert("Type a reply.");
-  await HDYC.sb.from("support_tickets").update({ status: "Resolved", admin_reply: reply }).eq("id", id);
-  HDYC.toast("Ticket resolved", "ok"); loadTickets();
-};
+// ---------- GAME BANK ----------
+var GB = [];
+var GB_DIFF_CLASS = { easy: "ok", moderate: "warn", hard: "bad" };
 
-$("h-add").onclick = async function () {
-  var name = $("h-name").value.trim(), gender = $("h-gender").value, cap = parseInt($("h-cap").value, 10);
-  if (!name || !(cap > 0)) return alert("Enter a valid name and capacity.");
-  var r = await HDYC.sb.from("hostels").insert({ name: name, gender: gender, capacity: cap });
+async function loadGameBank() {
+  $("gb-tbody").innerHTML = '<tr><td colspan="5" class="muted">Loading…</td></tr>';
+  var r = await HDYC.sb.rpc("game_bank_list");
+  if (r.error) {
+    $("gb-tbody").innerHTML = '<tr><td colspan="5" class="muted">' + E(r.error.message) + " — run 29_game_bank.sql</td></tr>";
+    $("gb-kpis").innerHTML = "";
+    return;
+  }
+  var data = r.data || {};
+  GB = data.questions || [];
+  var c = data.counts || {};
+  $("gb-kpis").innerHTML =
+    '<div class="kp"><b>' + n(c.total || 0) + "</b><span>Total questions</span></div>"
+    + '<div class="kp"><b style="color:var(--ok)">' + n(c.easy || 0) + "</b><span>Easy</span></div>"
+    + '<div class="kp"><b style="color:var(--warn)">' + n(c.moderate || 0) + "</b><span>Moderate</span></div>"
+    + '<div class="kp"><b style="color:var(--bad)">' + n(c.hard || 0) + "</b><span>Hard</span></div>";
+  renderGameBank();
+}
+
+function renderGameBank() {
+  var q = ($("gb-q").value || "").toLowerCase();
+  var diff = $("gb-diff").value;
+  var rows = GB.filter(function (x) {
+    if (diff && x.difficulty !== diff) return false;
+    if (!q) return true;
+    return ((x.question || "") + " " + (x.explanation || "")).toLowerCase().indexOf(q) > -1;
+  });
+  $("gb-tbody").innerHTML = rows.map(function (x) {
+    var opts = Array.isArray(x.options) ? x.options : [];
+    var correct = opts[x.correct_index] != null ? opts[x.correct_index] : "?";
+    var optsHtml = opts.map(function (o, i) {
+      return (i === x.correct_index ? "<b>✅ " + E(o) + "</b>" : E(o));
+    }).join(" · ");
+    return "<tr>"
+      + '<td style="white-space:normal;max-width:420px"><b>' + E(x.question) + "</b>"
+      + (x.explanation ? '<div class="small muted" style="margin-top:4px">' + E(x.explanation) + "</div>" : "")
+      + "</td>"
+      + '<td><span class="badge ' + (GB_DIFF_CLASS[x.difficulty] || "warn") + '">' + E(x.difficulty || "") + "</span></td>"
+      + "<td>" + E(correct) + "</td>"
+      + '<td class="small muted" style="white-space:normal;max-width:260px">' + optsHtml + "</td>"
+      + "<td>"
+      + '<button class="sbtn" data-gb-edit="' + E(x.id) + '">Edit</button> '
+      + '<button class="sbtn r" data-gb-del="' + E(x.id) + '" data-q="' + E(x.question).replace(/"/g, "&quot;") + '">Delete</button>'
+      + "</td></tr>";
+  }).join("") || '<tr><td colspan="5" class="muted">No questions match.</td></tr>';
+}
+
+$("gb-q").oninput = renderGameBank;
+$("gb-diff").onchange = renderGameBank;
+
+$("gb-new").onclick = function () { openQuestionForm(null); };
+$("gb-f-cancel").onclick = function () { $("gb-form").classList.add("hidden"); };
+
+function openQuestionForm(row) {
+  $("gb-form").classList.remove("hidden");
+  $("gb-form-title").textContent = row ? "Edit question" : "Add question";
+  $("gb-f-id").value = row ? row.id : "";
+  $("gb-f-q").value = row ? (row.question || "") : "";
+  var opts = (row && Array.isArray(row.options)) ? row.options : ["", "", "", ""];
+  $("gb-f-a").value = opts[0] || "";
+  $("gb-f-b").value = opts[1] || "";
+  $("gb-f-c").value = opts[2] || "";
+  $("gb-f-d").value = opts[3] || "";
+  $("gb-f-correct").value = row ? String(row.correct_index || 0) : "0";
+  $("gb-f-diff").value = row ? (row.difficulty || "easy") : "easy";
+  $("gb-f-ex").value = row ? (row.explanation || "") : "";
+  try { $("gb-form").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+}
+
+$("gb-f-save").onclick = async function () {
+  var id = $("gb-f-id").value || null;
+  var q = $("gb-f-q").value.trim();
+  var opts = [
+    $("gb-f-a").value.trim(), $("gb-f-b").value.trim(),
+    $("gb-f-c").value.trim(), $("gb-f-d").value.trim()
+  ];
+  var ci = parseInt($("gb-f-correct").value, 10);
+  var diff = $("gb-f-diff").value;
+  var ex = $("gb-f-ex").value.trim();
+
+  if (q.length < 5) return alert("Question text is too short.");
+  if (opts.some(function (o) { return !o; })) return alert("Fill all four options.");
+  if (isNaN(ci) || ci < 0 || ci > 3) return alert("Pick which option is correct.");
+
+  var b = this; b.disabled = true; b.textContent = "Saving…";
+  var r = await HDYC.sb.rpc("game_bank_save", {
+    p_id: id,
+    p_question: q,
+    p_options: opts,
+    p_correct_index: ci,
+    p_explanation: ex,
+    p_difficulty: diff
+  });
+  b.disabled = false; b.textContent = "Save question";
   if (r.error) return alert(r.error.message);
-  $("h-name").value = "";
-  load();
+  if (r.data && r.data.error) return alert("Could not save: " + r.data.error);
+  HDYC.toast(id ? "Question updated" : "Question added", "ok");
+  $("gb-form").classList.add("hidden");
+  loadGameBank();
 };
 
-$("auto-assign-btn").onclick = async function () {
-  if (!confirm("Assign hostels to all unplaced participants?")) return;
-  var r = await HDYC.sb.rpc("auto_assign_lodging");
-  if (r.error) return alert(r.error.message);
-  $("assign-msg").innerHTML = '<span style="color:var(--ok)">✅ Assigned ' + r.data.assigned + " participants.</span>";
-  load();
-};
-
-document.addEventListener("click", async function (e) {
-  var b = e.target.closest("[data-act], [data-parish]"); if (!b) return;
-
-  if (b.dataset.act === "pay") {
-    modalMode = "individual"; activeReg = b.dataset.reg; activePhone = b.dataset.phone || "";
-    $("modal-title").textContent = "💵 Record Payment";
-    $("m-sub").innerHTML = "For: <b>" + E(b.dataset.name) + "</b> (" + E(activeReg) + ")<br>Outstanding: <b>UGX " + n(b.dataset.bal) + "</b>";
-    $("m-amt").value = b.dataset.bal;
-    $("payModal").classList.remove("hidden");
-  }
-  else if (b.dataset.act === "del") {
-    var name = b.dataset.name, paid = parseInt(b.dataset.paid, 10);
-    var warning = paid > 0 ? "⚠️ WARNING: " + name + " has already paid UGX " + paid.toLocaleString() + ".\n\nDeleting them will also delete their payment record. Continue?" : "Are you sure you want to delete " + name + "?";
-    if (!confirm(warning)) return;
-    var originalText = b.textContent; b.disabled = true; b.textContent = "...";
-    var r = await HDYC.sb.rpc("delete_participant", { p_reg_number: b.dataset.reg });
-    b.disabled = false; b.textContent = originalText;
-    if (r.error) return alert(r.error.message);
-    HDYC.toast(name + " deleted.", "ok"); load();
-  }
-  else if (b.dataset.parish) {
-    modalMode = "parish"; activeParish = b.dataset.parish;
-    $("modal-title").textContent = "⛪ Record Parish Contribution";
-    $("m-sub").innerHTML = "For: <b>" + E(activeParish) + "</b><br>Outstanding: <b>UGX " + n(b.dataset.bal) + "</b>";
-    $("m-amt").value = b.dataset.bal;
-    $("payModal").classList.remove("hidden");
-  }
-});
-
-$("m-cancel").onclick = function () { $("payModal").classList.add("hidden"); };
-
-$("m-save").onclick = async function () {
-  var amt = parseInt($("m-amt").value, 10);
-  if (!(amt > 0)) return alert("Enter a valid amount.");
-  var b = this; b.disabled = true; b.textContent = "Saving...";
-  var r;
-  if (modalMode === "individual") {
-    r = await HDYC.sb.rpc("record_payment", { p_reg: activeReg, p_amount: amt, p_method: $("m-method").value, p_reference: $("m-ref").value.trim(), p_note: "Dashboard" });
-  } else {
-    r = await HDYC.sb.rpc("record_parish_contribution", { p_parish: activeParish, p_amount: amt, p_method: $("m-method").value, p_reference: $("m-ref").value.trim(), p_note: "Dashboard" });
-  }
-  b.disabled = false; b.textContent = "Save";
-  if (r.error) return alert(r.error.message);
-  $("payModal").classList.add("hidden");
-  HDYC.toast("Payment recorded", "ok");
-  if (modalMode === "individual" && activePhone && window.HDYC && typeof HDYC.sms === "function") {
-    try {
-      Promise.resolve(HDYC.sms("paid", activeReg, activePhone)).then(function (j) {
-        if (j && j.ok && !j.skipped) HDYC.toast("Confirmation SMS sent", "ok");
-      }).catch(function () {});
-    } catch (e) {}
-  }
-  load();
-};
-
-$("a-go").onclick = async function () {
-  var title = $("a-title").value.trim(), body = $("a-body").value.trim();
-  if (!title || !body) return $("a-msg").textContent = "Fill in both fields.";
-  var b = this; b.disabled = true;
-  var r = await HDYC.sb.from("announcements").insert({ title: title, body: body });
-  b.disabled = false;
-  if (r.error) return $("a-msg").textContent = "Error: " + r.error.message;
-  $("a-title").value = ""; $("a-body").value = "";
-  $("a-msg").innerHTML = '<span style="color:var(--ok)">✅ Sent!</span>';
-};
-
-$("p-go").onclick = async function () {
-  var title = $("p-title").value.trim(), body = $("p-body").value.trim();
-  if (!title || !body) return $("p-msg").textContent = "Enter both fields.";
-  var b = this; b.disabled = true;
-  var r = await HDYC.sb.functions.invoke("send-push", { body: { title: title, body: body } });
-  b.disabled = false;
-  if (r.error) return $("p-msg").innerHTML = '<span style="color:var(--bad)">Error: ' + E(r.error.message) + "</span>";
-  $("p-title").value = ""; $("p-body").value = "";
-  $("p-msg").innerHTML = '<span style="color:var(--ok)">✅ Push sent!</span>';
-};
-
-$("e-go").onclick = async function () {
-  var title = $("e-title").value.trim(), body = $("e-body").value.trim();
-  if (!title || !body) return $("e-msg").textContent = "Enter both fields.";
-  if (!confirm("Send EMERGENCY alert to everyone?")) return;
-  var b = this; b.disabled = true;
-  var r = await HDYC.sb.functions.invoke("send-push", { body: { title: "🚨 " + title, body: body } });
-  b.disabled = false;
-  if (r.error) return $("e-msg").innerHTML = '<span style="color:var(--bad)">Error: ' + E(r.error.message) + "</span>";
-  $("e-title").value = ""; $("e-body").value = "";
-  $("e-msg").innerHTML = '<span style="color:var(--ok)">✅ Emergency alert sent!</span>';
-};
-
-$("cert-go").onclick = async function () {
-  var reg = $("cert-reg").value.trim().toUpperCase();
-  if (!reg) return $("cert-msg").textContent = "Enter a reg number.";
-  var b = this; b.disabled = true;
-  var r = await HDYC.sb.functions.invoke("generate-certificates", { body: { reg_number: reg } });
-  b.disabled = false;
-  if (r.error) return $("cert-msg").innerHTML = '<span style="color:var(--bad)">Error: ' + E(r.error.message) + "</span>";
-  $("cert-msg").innerHTML = '<span style="color:var(--ok)">✅ Certificate sent!</span><br><a href="' + E(r.data && r.data.url || "") + '" target="_blank">Download PDF</a>';
-};
-
-$("btn-unpaid").onclick = async function () {
-  if (!confirm("Send WhatsApp reminders to unpaid participants?")) return;
-  var b = this; b.disabled = true; b.textContent = "Sending...";
-  var r = await HDYC.sb.functions.invoke("send-reminders", { body: { type: "unpaid" } });
-  b.disabled = false; b.textContent = "Send Unpaid Reminders";
-  if (r.error) return $("msg-unpaid").innerHTML = '<span style="color:var(--bad)">Error: ' + E(r.error.message) + "</span>";
-  $("msg-unpaid").innerHTML = '<span style="color:var(--ok)">✅ Sent to ' + (r.data && r.data.sent || 0) + " people!</span>";
-};
-
-$("btn-broadcast").onclick = async function () {
-  var msg = $("comms-msg").value.trim();
-  if (!msg) return alert("Enter a message.");
-  if (!confirm("Send broadcast to all subscribers?")) return;
-  var b = this; b.disabled = true;
-  var r = await HDYC.sb.functions.invoke("send-reminders", { body: { type: "broadcast", customMessage: msg } });
-  b.disabled = false;
-  if (r.error) return $("msg-broadcast").innerHTML = '<span style="color:var(--bad)">Error: ' + E(r.error.message) + "</span>";
-  $("msg-broadcast").innerHTML = '<span style="color:var(--ok)">✅ Broadcast sent!</span>';
-};
-
-$("refresh").onclick = load;
-
-init();
-});
-</script>
-</body>
-  </html>
+function parseCSVLine(line) {
+  var out = [], cur = "", inQ = false, i, ch;
+  for (i = 0; i < line.length; i++) {
+    ch = line[i];
+    if (inQ) {
+      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') inQ = false;
+     
