@@ -1,5 +1,5 @@
 /* =========================================================
-   HDYC 2027 — SHARED SITE FILE (assets/site.js) v5
+   HDYC 2027 — SHARED SITE FILE (assets/site.js) v6
    ========================================================= */
 (function () {
   "use strict";
@@ -107,7 +107,9 @@ summary{font-weight:600;cursor:pointer;color:var(--navy)}details[open] summary{m
   HDYC.fn = async function (name, body) {
     try {
       var r = await fetch(SUPABASE_URL + "/functions/v1/" + name, {
-        method: "POST", headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY }, body: JSON.stringify(body)
+        method: "POST",
+        headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY },
+        body: JSON.stringify(body)
       });
       var j = {}; try { j = await r.json(); } catch (e) {}
       return j;
@@ -115,6 +117,8 @@ summary{font-weight:600;cursor:pointer;color:var(--navy)}details[open] summary{m
   };
 
   // SMS (Africa's Talking via Supabase Edge Function "send-sms")
+  // If the function is not deployed this simply returns {ok:false,error:"network"} —
+  // callers must treat that as "no SMS sent", never as a crash.
   HDYC.sms = async function (kind, reg, phone) {
     try {
       var r = await fetch(SUPABASE_URL + "/functions/v1/send-sms", {
@@ -165,8 +169,7 @@ summary{font-weight:600;cursor:pointer;color:var(--navy)}details[open] summary{m
     var a = new Date(s.start_date + "T00:00:00"), b = new Date(s.end_date + "T00:00:00");
     return a.getDate() + "–" + b.getDate() + " " + b.toLocaleString("en-GB", { month: "long" }) + " " + b.getFullYear();
   };
-  HDYC.toast = function (msg, type) 
-  HDYC.sms = function() { return Promise.resolve({ ok: true, skipped: true }); };{
+  HDYC.toast = function (msg, type) {
     var t = document.getElementById("toast");
     if (!t) { t = document.createElement("div"); t.id = "toast"; document.body.appendChild(t); }
     t.className = type || ""; t.textContent = msg;
@@ -189,39 +192,38 @@ summary{font-weight:600;cursor:pointer;color:var(--navy)}details[open] summary{m
     return function () {
       if (p) return p;
       p = (async function () {
-        var D = { 
-          theme: "Take Courage, I Have Overcome the World", 
-          bible_verse: "John 16:33", 
-          start_date: "2027-01-05", 
-          end_date: "2027-01-09", 
-          venue: "Mpasaana Parish", 
-          vicariate: "Kibaale Vicariate", 
-          fee: 10000 
+        var D = {
+          theme: "Take Courage, I Have Overcome the World",
+          bible_verse: "John 16:33",
+          start_date: "2027-01-05",
+          end_date: "2027-01-09",
+          venue: "Mpasaana Parish",
+          vicariate: "Kibaale Vicariate",
+          fee: 10000
         };
         if (!HDYC.sb) return D;
-        try { 
-          var r = await HDYC.sb.from("event_settings").select("*").eq("id", 1).single(); 
+        try {
+          var r = await HDYC.sb.from("event_settings").select("*").eq("id", 1).single();
           if (!r.data) return D;
-          
-          // Filter out any null values so they don't overwrite the defaults
           var cleanData = {};
           for (var key in r.data) {
             if (r.data[key] !== null && r.data[key] !== "") {
               cleanData[key] = r.data[key];
             }
           }
-          return Object.assign({}, D, cleanData); 
-        } catch (e) { 
-          return D; 
+          return Object.assign({}, D, cleanData);
+        } catch (e) {
+          return D;
         }
       })();
       return p;
     };
   })();
 
-  // NAVIGATION & FOOTER (LEADERBOARD ADDED)
+  // NAVIGATION & FOOTER
   var NAV = [
     ["home","/index.html","Home"],
+    ["leaderboard","/leaderboard.html","🏆 Leaderboard"],
     ["programme","/programme.html","Programme"],
     ["speakers","/speakers.html","Speakers"],
     ["guide","/guide.html","Guide"],
@@ -272,3 +274,33 @@ summary{font-weight:600;cursor:pointer;color:var(--navy)}details[open] summary{m
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build);
   else build();
 })();
+window.HDYC_PAY = {
+  recipient: "Atuhairwe Harriet — Treasurer",
+  mobile: [["Airtel Money","0700990520","0700 990 520"],["MTN Mobile Money","0774120957","0774 120 957"]],
+  bank: { name: "Centenary Bank", branch: "Hoima Branch", accName: "Hoima Diocese Youth Apostolate", accNo: "3201331803" },
+  copy: function (text) {
+    function done() { if (window.HDYC) HDYC.toast("Copied: " + text, "ok"); }
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, done); return; }
+    var t = document.createElement("textarea"); t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+    document.body.appendChild(t); t.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(t); done();
+  },
+  mobileHTML: function () {
+    var P = window.HDYC_PAY;
+    return P.mobile.map(function (m) {
+      return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)"><div><div class="small muted">' + m[0] + '</div><b style="font-size:1.2rem;color:var(--navy)">' + m[2] + '</b></div><button class="btn btn-navy" type="button" data-copy="' + m[1] + '" style="padding:8px 14px">Copy</button></div>';
+    }).join("") + '<p class="small" style="margin:10px 0 0">Registered recipient: <b>' + P.recipient + '</b></p>';
+  },
+  bankHTML: function () {
+    var B = window.HDYC_PAY.bank;
+    return '<div class="small muted">' + B.name + ' · ' + B.branch + '</div><div class="small muted" style="margin-top:6px">Account name</div><b>' + B.accName + '</b>'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px"><div><div class="small muted">Account number</div><b style="font-size:1.3rem;color:var(--navy)">' + B.accNo + '</b></div>'
+      + '<button class="btn btn-navy" type="button" data-copy="' + B.accNo + '" style="padding:8px 14px">Copy</button></div>'
+      + '<button class="btn btn-ghost dark btn-block" type="button" style="margin-top:10px" data-copy="' + B.name + ', ' + B.branch + '. Account name: ' + B.accName + '. Account number: ' + B.accNo + '">Copy all bank details</button>';
+  }
+};
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-copy]");
+  if (b) window.HDYC_PAY.copy(b.getAttribute("data-copy"));
+});
