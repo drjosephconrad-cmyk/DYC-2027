@@ -43,6 +43,28 @@
 <div class="st-i hidden" data-s="2">
 <div class="field"><label>Email (optional)</label><input id="i-email" type="email"></div>
 <div class="field"><label>Occupation <span class="req">*</span></label><input id="i-occ" placeholder="Student, farmer…"></div>
+
+<div class="field"><label>Professional field <span class="req">*</span></label>
+  <select id="i-occ-cat">
+    <option value="">Select…</option>
+    <option>Student</option>
+    <option>Teacher / Educator</option>
+    <option>Healthcare</option>
+    <option>Engineering / IT</option>
+    <option>Business / Trader</option>
+    <option>Civil Servant</option>
+    <option>Farmer / Agriculturist</option>
+    <option>Catechist / Church Worker</option>
+    <option>Driver / Transport</option>
+    <option>Casual / Daily Worker</option>
+    <option>Seeking Employment</option>
+    <option>Other</option>
+  </select>
+</div>
+<div class="field"><label>Employer or school (optional)</label><input id="i-emp" placeholder="Name of school, company or business"></div>
+<div class="field"><label>Skills (optional)</label><input id="i-skills" placeholder="e.g. coding, design, music, first aid, sign language"><div class="hint">Separate with commas.</div></div>
+<div class="field"><label>Willing to mentor younger youth?</label><select id="i-mentor"><option>No</option><option>Yes</option></select></div>
+
 <div class="field"><label>Emergency Contact Name <span class="req">*</span></label><input id="i-ename"></div>
 <div class="field"><label>Relationship <span class="req">*</span></label><input id="i-erel" placeholder="Parent, sibling"></div>
 <div class="field"><label>Emergency Phone <span class="req">*</span></label><input id="i-ephone" type="tel"></div>
@@ -168,39 +190,29 @@ if (location.hash === "#group") setTab("grp");
 
   HDYC.sb.from("parishes").select("name,vicariate,deanery").order("vicariate").order("deanery").order("name").then(function(r){
     if (r.error || !r.data) return;
-    
-    // Group by Vicariate -> Deanery -> Parish
     var g = {};
-    r.data.forEach(function(p){ 
-      var v = p.vicariate;
+    r.data.forEach(function(p){
+      var vv = p.vicariate;
       var d = p.deanery || "Other Parishes";
-      if (!g[v]) g[v] = {};
-      if (!g[v][d]) g[v][d] = [];
-      g[v][d].push(p.name); 
+      if (!g[vv]) g[vv] = {};
+      if (!g[vv][d]) g[vv][d] = [];
+      g[vv][d].push(p.name);
     });
 
     var order = ["Hoima","Masindi","Kibaale","Kagadi"];
     var h = '<option value="">Select parish…</option>';
-    
     order.forEach(function(vic){
       if (!g[vic]) return;
-      // Create the Vicariate group
       h += '<optgroup label="=== ' + vic + ' Vicariate ===">';
-      
       Object.keys(g[vic]).forEach(function(deanery){
-        // Add a disabled option to act as a Deanery header inside the group
         h += '<option disabled style="font-weight:bold; background:#f0f0f0;">-- ' + deanery + ' --</option>';
-        
-        // Add the actual parishes
         g[vic][deanery].forEach(function(parishName){
           h += '<option value="' + HDYC.esc(parishName) + '">&nbsp;&nbsp;&nbsp;' + HDYC.esc(parishName) + '</option>';
         });
       });
-      
       h += '</optgroup>';
     });
-    
-    $("i-parish").innerHTML = h; 
+    $("i-parish").innerHTML = h;
     $("g-parish").innerHTML = h;
   });
 
@@ -223,13 +235,16 @@ function iSummary(){
     ["Phone",v("i-phone")],
     ["Gender / Age",v("i-gender")+", "+v("i-age")],
     ["Role",v("i-role")],
-    ["Occupation",v("i-occ")],
+    ["Occupation",v("i-occ") + (v("i-occ-cat") ? " · " + v("i-occ-cat") : "")],
+    ["Employer / school",v("i-emp")],
+    ["Skills",v("i-skills")],
+    ["Mentor",v("i-mentor")],
     ["Emergency",v("i-ename")+" ("+v("i-erel")+") "+v("i-ephone")],
     ["Parish",v("i-parish")],
     ["Accommodation",v("i-acc")],
     ["Fee",HDYC.fmtUGX(FEE)]
   ];
-  $("i-sum").innerHTML = rows.map(function(r){ return "<dt>" + r[0] + "</dt><dd>" + HDYC.esc(r[1]) + "</dd>"; }).join("");
+  $("i-sum").innerHTML = rows.filter(function(r){ return r[1]; }).map(function(r){ return "<dt>" + r[0] + "</dt><dd>" + HDYC.esc(r[1]) + "</dd>"; }).join("");
 }
 
 $("i-back").onclick = function(){ msg(""); iStep--; iShow(); };
@@ -237,7 +252,7 @@ $("i-back").onclick = function(){ msg(""); iStep--; iShow(); };
 $("i-next").onclick = async function(){
   msg("");
   var a = parseInt(v("i-age"), 10);
-  
+
   if (iStep === 1) {
     if (v("i-name").split(/\s+/).length < 2) return msg("Enter your full name.");
     if (!goodPhone(v("i-phone"))) return msg("Valid phone number required.");
@@ -246,6 +261,7 @@ $("i-next").onclick = async function(){
   }
   if (iStep === 2) {
     if (!v("i-occ")) return msg("Enter occupation.");
+    if (!v("i-occ-cat")) return msg("Select your professional field.");
     if (!v("i-ename")) return msg("Emergency name required.");
     if (!v("i-erel")) return msg("Relationship required.");
     if (!goodPhone(v("i-ephone"))) return msg("Valid emergency phone.");
@@ -256,51 +272,71 @@ $("i-next").onclick = async function(){
     if (!v("i-acc")) return msg("Choose accommodation.");
     if (!v("i-with")) return msg("Choose coming with.");
   }
-  
+
   if (iStep < 5) { iStep++; return iShow(); }
-  
+
   if (!v("i-pay")) return msg("Choose payment method.");
   if (!$("i-consent").checked) return msg("Accept the privacy policy.");
   if (!HDYC.sb) return msg("Not connected to database.");
-  
+
   var btn = this; btn.disabled = true; btn.textContent = "Submitting…";
-  
+
   try {
     var r = await HDYC.sb.rpc("register_individual", { p: {
-      full_name: v("i-name"), 
-      phone: v("i-phone"), 
-      gender: v("i-gender"), 
+      full_name: v("i-name"),
+      phone: v("i-phone"),
+      gender: v("i-gender"),
       age: a,
-      email: nn(v("i-email")), 
+      email: nn(v("i-email")),
       occupation: v("i-occ"),
-      emergency_name: v("i-ename"), 
-      emergency_relation: v("i-erel"), 
+      emergency_name: v("i-ename"),
+      emergency_relation: v("i-erel"),
       emergency_phone: v("i-ephone"),
-      parish: v("i-parish"), 
-      accommodation: v("i-acc"), 
+      parish: v("i-parish"),
+      accommodation: v("i-acc"),
       coming_with: v("i-with"),
-      is_youth_leader: v("i-yl") === "Yes", 
-      leader_name: nn(v("i-lname")), 
+      is_youth_leader: v("i-yl") === "Yes",
+      leader_name: nn(v("i-lname")),
       leader_contact: nn(v("i-lphone")),
-      special_needs: nn(v("i-needs")), 
+      special_needs: nn(v("i-needs")),
       interests: nn(checked("i-int")),
-      volunteer_interest: v("i-vol") === "Yes" ? "Yes" : null, 
+      volunteer_interest: v("i-vol") === "Yes" ? "Yes" : null,
       volunteer_areas: v("i-vol") === "Yes" ? nn(checked("i-areas")) : null,
-      prayer_request: nn(v("i-prayer")), 
-      heard_from: nn(v("i-heard")), 
-      payment_method: v("i-pay"), 
+      prayer_request: nn(v("i-prayer")),
+      heard_from: nn(v("i-heard")),
+      payment_method: v("i-pay"),
       consent: true,
-      role: v("i-role") // <--- CRUCIAL ADDITION
+      role: v("i-role")
     }});
-    
+
     if (r.error) throw r.error;
-    
+
+    /* ---- Show the REAL code (trigger may have renumbered by role: L/O/C/G) ---- */
+    try {
+      var lk = await HDYC.sb.rpc("lookup_reg_by_phone", { p_phone: v("i-phone") });
+      if (lk.data && typeof lk.data === "string" && /^HDYC27-[A-Z]+-\d+$/.test(lk.data)) {
+        r.data.reg_number = lk.data;
+      }
+    } catch (e) { /* keep the RPC value as fallback */ }
+
+    /* ---- Save profession fields (separate safe call; won't break if columns missing) ---- */
+    try {
+      await HDYC.sb.rpc("register_set_profession", {
+        p_reg: r.data.reg_number,
+        p_phone: v("i-phone"),
+        p_occupation_category: v("i-occ-cat"),
+        p_employer_or_school: nn(v("i-emp")) || "",
+        p_skills: nn(v("i-skills")) || "",
+        p_willing_to_mentor: v("i-mentor") === "Yes"
+      });
+    } catch (pe) { console.warn("profession save:", pe); }
+
     try { sessionStorage.setItem("hdyc_phone", v("i-phone")); } catch(x){}
-    
-    $("ind").classList.add("hidden"); 
+
+    $("ind").classList.add("hidden");
     $("tabs").classList.add("hidden");
-    
-    var box = $("ind-done"); 
+
+    var box = $("ind-done");
     box.classList.remove("hidden");
     box.innerHTML = '<h2 class="center">✅ Registration Complete!</h2><p class="center">Registration number:</p>'
       + '<div class="refbox">' + HDYC.esc(r.data.reg_number) + '</div>'
@@ -308,16 +344,26 @@ $("i-next").onclick = async function(){
       + '<div class="alert info">Pay by Mobile Money to the Treasurer, then submit your transaction ID in My Portal.</div>'
       + '<div class="btn-row"><a class="btn btn-gold" href="/pass.html?ref=' + encodeURIComponent(r.data.reg_number) + '">Open My Portal</a></div>'
       + '<p class="center small muted" style="margin-top:14px">📸 Screenshot this page as backup.</p>';
-    HDYC.sms("registered", r.data.reg_number, v("i-phone")).then(function (j) {
-      if (j && j.ok && !j.skipped) { var n = document.createElement("div"); n.className = "alert ok"; n.textContent = "📱 A confirmation SMS has been sent to your phone."; box.appendChild(n); }
-    });
+
+    if (window.HDYC && typeof HDYC.sms === "function") {
+      try {
+        Promise.resolve(HDYC.sms("registered", r.data.reg_number, v("i-phone"))).then(function (j) {
+          if (j && j.ok && !j.skipped) {
+            var n = document.createElement("div");
+            n.className = "alert ok";
+            n.textContent = "📱 A confirmation SMS has been sent to your phone.";
+            box.appendChild(n);
+          }
+        }).catch(function(){});
+      } catch (e) {}
+    }
     window.scrollTo({top:0,behavior:"smooth"});
-    
-  } catch(e) { 
-    msg(e.message || "Registration failed."); 
+
+  } catch(e) {
+    msg(e.message || "Registration failed.");
   }
-  
-  btn.disabled = false; 
+
+  btn.disabled = false;
   btn.textContent = "Submit Registration";
 };
 iShow();
@@ -382,35 +428,65 @@ $("g-next").onclick = async function(){
   if (!v("g-u18")) return msg("Under 18 status required.");
   if (!$("g-consent").checked) return msg("Accept privacy policy.");
   if (!HDYC.sb) return msg("Not connected.");
-  
+
   var btn = this; btn.disabled = true; btn.textContent = "Submitting…";
-  
+
   try {
     var r = await HDYC.sb.rpc("register_group", {
-      g: { name: v("g-name"), parish: v("g-parish"), leader_name: v("g-lname"), leader_role: v("g-role"), leader_phone: v("g-lphone"), leader_attending: $("g-lead").checked, leader_gender: $("g-lead").checked ? v("g-lgender") : null, needs_accommodation: v("g-acc"), has_under_18: v("g-u18"), special_requirements: nn(v("g-needs")), payment_method: v("g-pay") },
+      g: {
+        name: v("g-name"), parish: v("g-parish"),
+        leader_name: v("g-lname"), leader_role: v("g-role"), leader_phone: v("g-lphone"),
+        leader_attending: $("g-lead").checked,
+        leader_gender: $("g-lead").checked ? v("g-lgender") : null,
+        needs_accommodation: v("g-acc"), has_under_18: v("g-u18"),
+        special_requirements: nn(v("g-needs")), payment_method: v("g-pay")
+      },
       members: members
     });
     if (r.error) throw r.error;
-    
-    $("grp").classList.add("hidden"); $("tabs").classList.add("hidden");
-    var box = $("grp-done"); box.classList.remove("hidden");
+
+    /* ---- Verify member codes (the trigger may have changed prefixes) ---- */
+    try {
+      if (r.data && Array.isArray(r.data.members)) {
+        for (var i = 0; i < r.data.members.length; i++) {
+          var m = r.data.members[i];
+          var ph = m && m.phone ? m.phone : null;
+          if (!ph) {
+            var local = members.filter(function (x) { return x.full_name === m.full_name && x.phone; })[0];
+            if (local) ph = local.phone;
+          }
+          if (ph) {
+            var lk = await HDYC.sb.rpc("lookup_reg_by_phone", { p_phone: ph });
+            if (lk.data && typeof lk.data === "string" && /^HDYC27-[A-Z]+-\d+$/.test(lk.data)) {
+              r.data.members[i].reg_number = lk.data;
+            }
+          }
+        }
+      }
+    } catch (e) { /* keep returned codes as fallback */ }
+
+    $("grp").classList.add("hidden");
+    $("tabs").classList.add("hidden");
+
+    var box = $("grp-done");
+    box.classList.remove("hidden");
     box.innerHTML = '<h2 class="center">✅ Group Registered!</h2><p class="center">Group reference:</p>'
       + '<div class="refbox">' + HDYC.esc(r.data.group_ref) + '</div>'
       + '<p class="center" style="margin-top:14px"><b>' + r.data.count + '</b> people · <b>' + HDYC.fmtUGX(r.data.total) + '</b></p>'
       + '<div class="tbl-wrap"><table><tr><th>Reg No</th><th>Name</th></tr>'
       + r.data.members.map(function(m){ return "<tr><td>" + HDYC.esc(m.reg_number) + "</td><td>" + HDYC.esc(m.full_name) + "</td></tr>"; }).join("")
       + '</table></div>'
-      + '<div class="btn-row" style="margin-top:16px"><button class="btn btn-gold" onclick="window.print()">Print List</button></div>';
-    window.scrollTo({top:0,behavior:"smooth"});
-    
-  } catch(e) { 
-    msg(e.message || "Failed."); 
-  }
-        + '<div class="btn-row" style="margin-top:16px">'
+      + '<div class="btn-row" style="margin-top:16px">'
       + '<button class="btn btn-gold" onclick="window.print()">Print List</button>'
-      + '<a class="btn btn-navy" href="/group-portal.html">Manage Group / Add More People</a>' // <--- ADD THIS
+      + '<a class="btn btn-navy" href="/group-portal.html">Manage Group / Add More People</a>'
       + '</div>';
-  btn.disabled = false; 
+    window.scrollTo({top:0,behavior:"smooth"});
+
+  } catch(e) {
+    msg(e.message || "Failed.");
+  }
+
+  btn.disabled = false;
   btn.textContent = "Submit Group";
 };
 gShow();
