@@ -18,7 +18,7 @@
 .chip.bad{background:#fde3e0;color:#c0392b}
 .chip.info{background:#e6eefb;color:#13305a}
 
-/* ===== printable cards (canonical — identical to cards.html) ===== */
+/* ===== printable cards (identical to cards.html) ===== */
 #sheet{display:none}
 .pg{display:grid;grid-template-columns:96mm 96mm;grid-auto-rows:130mm;gap:4mm;justify-content:center;align-content:center;width:210mm;height:297mm;box-sizing:border-box;padding:8mm 0;page-break-after:always}
 .pg:last-child{page-break-after:auto}
@@ -26,8 +26,6 @@
 .cd{width:96mm;height:130mm;box-sizing:border-box;border:.25mm dashed #888;position:relative;overflow:hidden;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#111;text-align:center}
 .cd.empty{border:0}
 .cd .hole{position:absolute;top:2.5mm;left:50%;width:9mm;height:3mm;margin-left:-4.5mm;border:.3mm solid #999;border-radius:2mm}
-
-/* ---- card header: logos + diocese text (renamed from .hd so site.js cannot hide it) ---- */
 .cd .chd{display:flex;align-items:center;justify-content:center;gap:2.5mm;padding:7mm 3mm 2mm;background:#fff;color:#111;border:0;position:static;text-align:center}
 .cd .chd .lbadge{width:13mm;height:13mm;border-radius:50%;border:.5mm solid #c9a227;background:#fff;padding:1mm;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}
 .cd .chd .lbadge img{width:100%;height:100%;object-fit:contain;border-radius:50%;display:block}
@@ -35,7 +33,6 @@
 .cd .chd .htxt span{display:block}
 .cd .chd .htxt b{display:block;color:#c0392b;font-size:7.4pt}
 .cd .chd .htxt small{display:block;font-size:5.4pt;color:#555;font-weight:600;letter-spacing:.3mm;margin-top:.4mm}
-
 .cd .panel{background:var(--c);padding:2.5mm 6mm 2.5mm;margin-top:1mm}
 .cd .box{background:#fff;border-radius:4.5mm;padding:2mm 2.5mm 1.8mm}
 .cd .cat{font-family:Georgia,serif;font-size:16pt;font-weight:800;color:var(--t,var(--c));display:inline-block;padding-bottom:.8mm;border-bottom:.6mm solid #c9a227;margin-bottom:1.6mm}
@@ -46,6 +43,7 @@
 .cd .nm.nm2{height:7mm;font-size:5.5pt;color:#555;font-weight:500}
 .cd .qr img{width:30mm;height:30mm;display:block;margin:0 auto;image-rendering:pixelated}
 .cd .cc{font-size:8pt;font-weight:bold;letter-spacing:.4mm;margin-top:1mm}
+.cd .ccsub{font-size:5.5pt;color:#666;letter-spacing:.3mm;margin-top:.4mm}
 .cd .th{color:var(--th,#fff);font-size:7pt;margin-top:2.5mm;font-style:italic;line-height:1.3}
 .cd .th small{display:block;font-style:normal;font-size:6pt;letter-spacing:.4mm;margin-top:.8mm}
 .cd .cft{font-size:6.2pt;color:#444;margin-top:2mm;letter-spacing:.3mm;font-weight:bold;background:transparent;border:0;padding:0;position:static;text-align:center}
@@ -68,15 +66,14 @@
 .cd.bk .qq div{font-size:5pt;font-weight:bold;letter-spacing:.2mm;margin-top:.6mm;line-height:1.2}
 .cd.bk .bc{margin:2.2mm 8mm 0;text-align:center}.cd.bk .bc svg{width:100%;height:9mm}
 .cd.bk .bc div{font-size:7.5pt;font-weight:bold;letter-spacing:1mm;margin-top:.6mm}
+.cd.bk .bc .reg{font-size:5.5pt;color:#666;letter-spacing:.2mm;margin-top:.4mm}
 .cd.bk .lf{position:absolute;left:6mm;right:6mm;bottom:4mm;background:#111;color:#fff;font-size:6pt;padding:2mm;text-align:center;line-height:1.35}
 .cd.bk .lf b{font-size:6.6pt}
-
 @media print{
   @page{size:A4;margin:0}
   body.printing>*:not(#sheet){display:none!important}
   body.printing{margin:0;background:#fff}
   body.printing #sheet{display:block!important}
-  /* beat any global print rules from site.js */
   body.printing #sheet .cd .chd{display:flex!important;position:static!important;background:#fff!important;color:#111!important;border:0!important}
   body.printing #sheet .cd .cft{display:block!important;position:static!important;background:transparent!important;color:#444!important;padding:0!important;border:0!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -87,7 +84,7 @@
 <header id="site-header"></header>
 <main class="section"><div class="container" style="max-width:760px">
   <h1 style="margin:0 0 4px">Named badges</h1>
-  <p class="small muted" style="margin:0 0 12px">Same design as the pre-printed cards — but with the name and parish printed in. Search a <b>paid</b> participant, add to the list, print.</p>
+  <p class="small muted" style="margin:0 0 12px">Same design as the pre-printed cards, but with the name and parish printed in. Named badges are proper cards (<b>HDYC-N-####</b>) — issuing one replaces any blank card the person had, and a lost reprint voids the old QR.</p>
 
   <div class="card">
     <div class="row">
@@ -114,11 +111,11 @@
     </div>
     <div id="list"><p class="small muted">Empty. Search and add people.</p></div>
     <div class="btn-row" style="justify-content:flex-start;margin-top:12px">
-      <button class="btn btn-gold" id="print" type="button">🖨️ Print &amp; log</button>
+      <button class="btn btn-gold" id="print" type="button">🖨️ Print &amp; issue</button>
       <button class="btn btn-ghost dark" id="sample" type="button">Test sheet (no log)</button>
       <button class="btn btn-ghost dark" id="clear" type="button">Clear list</button>
     </div>
-    <p class="small muted" style="margin:10px 0 0">Print dialog: A4 · scale 100% · margins none · “Background graphics” on · double-sided <b>flip on long edge</b>. The QR is the participant's current QR token — if their QR is later reset (lost card), print again.</p>
+    <p class="small muted" style="margin:10px 0 0">Print dialog: A4 · scale 100% · margins none · “Background graphics” on · double-sided <b>flip on long edge</b>. Each badge gets its own card code <b>HDYC-N-####</b>. “First print” with no card → issues one. “First print” when a named badge already exists → reprints the same card (same QR). “Reprint: lost/damaged” → voids the old QR and issues a fresh one. “Name correction” → reprints with the same QR.</p>
   </div>
 
   <p class="small muted" style="margin-top:12px">Do not hand a named badge to someone who has NOT paid — the QR is blocked at the gate. Use the <a href="/cards.html">pre-printed cards</a> at the desk for unpaid and walk-in registrations.</p>
@@ -139,8 +136,8 @@ if (!HDYC.sb) return alert("Not connected");
 var s = await HDYC.sb.auth.getSession();
 if (!s.data.session) { location.href = "/signin.html#team"; return; }
 var role = (await HDYC.sb.rpc("get_my_role")).data || "";
-if (["Admin","Treasurer","Protocol"].indexOf(role) === -1) {
-  alert("Only Admin, Treasurer or Protocol can print badges."); location.href = "/dashboard.html"; return;
+if (["Admin","Treasurer","Protocol","Secretariat"].indexOf(role) === -1) {
+  alert("Only Admin, Treasurer, Protocol or Secretariat can print badges."); location.href = "/dashboard.html"; return;
 }
 
 /* ---- Preload logos as data URLs so they render in the print window ---- */
@@ -203,13 +200,12 @@ function barcode(code) {
   } catch (e) { return ""; }
 }
 
-/* NYC-style top header: circular DYC logo | diocese text | circular Youth Apostolate logo */
+/* NYC-style top header */
 var HEAD = '<div class="chd">'
   + '<div class="lbadge"><img src="' + DYC_SRC + '" alt="DYC" onerror="this.style.display=\'none\'"></div>'
   + '<div class="htxt"><span>Hoima Catholic Diocese</span><b>Diocesan Youth Conference 2027</b><small>Diocesan Youth Apostolate</small></div>'
   + '<div class="lbadge"><img src="' + YOUTH_SRC + '" alt="Youth" onerror="this.style.display=\'none\'"></div>'
   + '</div>';
-var HEAD1 = HEAD;
 
 function nameSize(str) {
   var n = String(str || "").length;
@@ -246,12 +242,20 @@ function frontNamed(d) {
 
   var nameHtml = '<div class="nm" style="font-size:' + nameSize(d.full_name) + '"><span>' + E(String(d.full_name || "").toUpperCase()) + "</span></div>";
 
+  /* Card code under the QR — this is now the physical card id (HDYC-N-####).
+     Reg number appears as a small subtitle so the registrar can still read it. */
+  var cardCode = d.card_code || "";
+  var regNum   = d.reg_number || "";
+  var codeHtml = '<div class="cc">' + E(cardCode || regNum) + "</div>";
+  if (cardCode && regNum && cardCode !== regNum) {
+    codeHtml += '<div class="ccsub">' + E(regNum) + "</div>";
+  }
+
   return '<div class="cd" style="--c:' + k.color + ';--t:' + k.tc + ';--th:' + (k.th || '#fff') + '"><div class="hole"></div>' + HEAD
     + '<div class="pat"></div>'
     + '<div class="panel" style="margin-top:0"><div class="box">'
     + '<div class="cat" style="font-size:' + (k.label.length > 14 ? "12pt" : "15pt") + '">' + E(k.label) + "</div>"
-    + lblHtml + nameHtml + secondHtml + qr
-    + '<div class="cc">' + E(d.reg_number || "") + "</div>"
+    + lblHtml + nameHtml + secondHtml + qr + codeHtml
     + "</div>"
     + '<div class="th">“Take Courage, I Have Overcome the World”<small>JOHN 16:33</small></div></div>'
     + '<div class="cft">5–9 JAN 2027 · MPASAANA PARISH, KIBAALE</div></div>';
@@ -260,8 +264,8 @@ function frontNamed(d) {
 function back(d) {
   var cts = (HDYC.contacts || []).slice(0, 4);
   var portal = qrURL(location.origin + "/signin.html", true);
-  var bcCode = d.reg_number || "";
-  return '<div class="cd bk" style="--c:#0b1f3a"><div class="hole"></div>' + HEAD1
+  var bcCode = d.card_code || d.reg_number || "";
+  return '<div class="cd bk" style="--c:#0b1f3a"><div class="hole"></div>' + HEAD
     + '<div class="bt">PASS GUIDELINES</div><div class="gold"></div>'
     + '<div class="gl">GUIDELINES</div><ul>'
     + '<li>This pass is personal: it admits the person named on the front and nobody else.</li>'
@@ -271,7 +275,10 @@ function back(d) {
     + '<div class="row2"><div class="em"><div class="lab">EMERGENCY CONTACTS</div>'
     + cts.map(function (x) { return '<div class="ph"><span>' + E(x[0]) + "</span><b>" + E(String(x[1]).replace(/^(\d{4})(\d{3})(\d{3})$/, "$1 $2 $3")) + "</b></div>"; }).join("")
     + '</div><div class="qq"><img alt="" src="' + portal + '"><div>SCAN TO OPEN<br>HDYC 2027 PORTAL</div></div></div>'
-    + '<div class="bc">' + (bcCode ? barcode(bcCode) : "") + "<div>" + E(bcCode) + "</div></div>"
+    + '<div class="bc">' + (bcCode ? barcode(bcCode) : "") + "<div>" + E(bcCode) + "</div>"
+    + (d.reg_number && d.card_code && d.reg_number !== d.card_code
+        ? '<div class="reg">Reg: ' + E(d.reg_number) + "</div>" : "")
+    + '</div>'
     + '<div class="lf"><b>Lost or found? Return this card to the Registration desk.</b><br>This card is not transferable and remains the property of HDYC 2027.</div></div>';
 }
 
@@ -316,6 +323,7 @@ function sampleData() {
       role: roles[i % 4],
       parish: "Sample Parish",
       reg_number: "HDYC27-I-000" + (i + 1),
+      card_code: "HDYC-N-000" + (i + 1),
       qr_token: "SAMPLE" + i
     });
   }
@@ -331,8 +339,9 @@ function render() {
   $("list").innerHTML = LIST.map(function (d, i) {
     var cat = catOf(d.role);
     var bad = !d.qr_token ? ' <span class="chip bad">no QR</span>' : "";
+    var cardChip = d.card_code ? ' <span class="chip ok">' + E(d.card_code) + "</span>" : "";
     return '<div class="mrow"><div><b>' + E(d.full_name) + '</b> <span class="small muted">' + E(d.reg_number) + ' · ' + E(d.parish || "") + '</span>'
-      + ' <span class="chip info">' + E(cat) + "</span>" + bad + '</div><button class="sbtn" data-rm="' + i + '">✕</button></div>';
+      + ' <span class="chip info">' + E(cat) + "</span>" + cardChip + bad + '</div><button class="sbtn" data-rm="' + i + '">✕</button></div>';
   }).join("") || '<p class="small muted">Empty. Search and add people.</p>';
   $("list").querySelectorAll("[data-rm]").forEach(function (b) {
     b.onclick = function () { LIST.splice(+b.dataset.rm, 1); render(); };
@@ -375,18 +384,65 @@ $("addall").onclick = function () { RESULTS.forEach(addOne); render(); };
 $("clear").onclick = function () { LIST = []; render(); };
 
 $("sample").onclick = function () { printCards(sampleData(), $("layout").value); };
+
+/* ==== Print & issue — calls issue_named_badge for each person ==== */
 $("print").onclick = async function () {
   if (!LIST.length) return HDYC.toast("Add at least one person first.", "err");
-  var missing = LIST.filter(function (d) { return !d.qr_token; }).length;
-  if (missing && !confirm(missing + " person(s) have no QR code — they will print a NO QR box. Continue?")) return;
-  var r = await HDYC.sb.rpc("log_prints", {
-    p_regs: LIST.map(function (x) { return x.reg_number; }),
+
+  var reason = $("reason").value || "First print";
+  var btn = this; btn.disabled = true; btn.textContent = "Issuing…";
+
+  var failed = [], issued = [];
+
+  for (var i = 0; i < LIST.length; i++) {
+    var d = LIST[i];
+    try {
+      var r = await HDYC.sb.rpc("issue_named_badge", { p_reg: d.reg_number, p_reason: reason });
+      if (r.error) { failed.push({ reg: d.reg_number, err: r.error.message }); continue; }
+      var card = r.data || {};
+      if (card.error) { failed.push({ reg: d.reg_number, err: card.error }); continue; }
+
+      d.qr_token  = card.qr_token;
+      d.card_code = card.card_code;
+      issued.push({ reg: d.reg_number, card_code: card.card_code, reprint: !!card.reprint });
+    } catch (e) {
+      failed.push({ reg: d.reg_number, err: String(e && e.message || e) });
+    }
+  }
+
+  btn.disabled = false; btn.textContent = "🖨️ Print & issue";
+
+  if (failed.length) {
+    var lines = failed.map(function (f) { return f.reg + " — " + f.err; }).join("\n");
+    if (!confirm(failed.length + " person(s) could not get a badge:\n\n" + lines + "\n\nContinue printing the rest?")) {
+      render();
+      return;
+    }
+  }
+
+  if (!issued.length) {
+    render();
+    return;
+  }
+
+  // log the print
+  var r2 = await HDYC.sb.rpc("log_prints", {
+    p_regs: issued.map(function (x) { return x.reg; }),
     p_kind: "named",
     p_gate: "Badges",
-    p_note: $("reason").value
+    p_note: reason
   });
-  if (r.error && !confirm("Could not log this print (" + r.error.message + "). Print anyway?")) return;
-  printCards(LIST, $("layout").value);
+  if (r2.error && !confirm("Could not log this print (" + r2.error.message + "). Print anyway?")) {
+    render();
+    return;
+  }
+
+  // refresh the list view (now shows card codes)
+  render();
+
+  // print — only the people whose card is now set
+  var toPrint = LIST.filter(function (d) { return !!d.card_code; });
+  printCards(toPrint, $("layout").value);
 };
 
 render();
