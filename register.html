@@ -188,27 +188,21 @@ $("tab-ind").onclick = function(){setTab("ind");};
 $("tab-grp").onclick = function(){setTab("grp");};
 if (location.hash === "#group") setTab("grp");
 
-  HDYC.sb.from("parishes").select("name,vicariate,deanery").order("vicariate").order("deanery").order("name").then(function(r){
+  /* Parishes — active only, grouped by vicariate, no deanery headers (final 60) */
+  HDYC.sb.from("parishes").select("name,vicariate").eq("active", true).order("name").then(function(r){
     if (r.error || !r.data) return;
     var g = {};
     r.data.forEach(function(p){
-      var vv = p.vicariate;
-      var d = p.deanery || "Other Parishes";
-      if (!g[vv]) g[vv] = {};
-      if (!g[vv][d]) g[vv][d] = [];
-      g[vv][d].push(p.name);
+      if (!g[p.vicariate]) g[p.vicariate] = [];
+      g[p.vicariate].push(p.name);
     });
-
     var order = ["Hoima","Masindi","Kibaale","Kagadi"];
     var h = '<option value="">Select parish…</option>';
     order.forEach(function(vic){
       if (!g[vic]) return;
-      h += '<optgroup label="=== ' + vic + ' Vicariate ===">';
-      Object.keys(g[vic]).forEach(function(deanery){
-        h += '<option disabled style="font-weight:bold; background:#f0f0f0;">-- ' + deanery + ' --</option>';
-        g[vic][deanery].forEach(function(parishName){
-          h += '<option value="' + HDYC.esc(parishName) + '">&nbsp;&nbsp;&nbsp;' + HDYC.esc(parishName) + '</option>';
-        });
+      h += '<optgroup label="' + vic + ' Vicariate (' + g[vic].length + ')">';
+      g[vic].forEach(function(parishName){
+        h += '<option value="' + HDYC.esc(parishName) + '">' + HDYC.esc(parishName) + '</option>';
       });
       h += '</optgroup>';
     });
@@ -319,7 +313,7 @@ $("i-next").onclick = async function(){
       }
     } catch (e) { /* keep the RPC value as fallback */ }
 
-    /* ---- Save profession fields (separate safe call; won't break if columns missing) ---- */
+    /* ---- Save profession fields (separate safe call) ---- */
     try {
       await HDYC.sb.rpc("register_set_profession", {
         p_reg: r.data.reg_number,
@@ -445,7 +439,7 @@ $("g-next").onclick = async function(){
     });
     if (r.error) throw r.error;
 
-    /* ---- Verify member codes (the trigger may have changed prefixes) ---- */
+    /* ---- Verify member codes ---- */
     try {
       if (r.data && Array.isArray(r.data.members)) {
         for (var i = 0; i < r.data.members.length; i++) {
@@ -463,7 +457,7 @@ $("g-next").onclick = async function(){
           }
         }
       }
-    } catch (e) { /* keep returned codes as fallback */ }
+    } catch (e) {}
 
     $("grp").classList.add("hidden");
     $("tabs").classList.add("hidden");
