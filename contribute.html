@@ -60,7 +60,7 @@
   function v(i) { return $(i).value.trim(); }
   function n(x) { return Number(x || 0).toLocaleString("en-UG"); }
   function msg(t, type) { $("msg").innerHTML = t ? '<div class="alert ' + (type || "err") + '">' + E(t) + "</div>" : ""; if (t) $("msg").scrollIntoView({ behavior: "smooth", block: "center" }); }
-  
+
   if (typeof HDYC_PAY !== 'undefined') {
     $("bank").innerHTML = HDYC_PAY.bankHTML();
   } else {
@@ -69,7 +69,7 @@
 
   if (!sb) { msg("The site is not connected to the database yet."); return; }
 
-  sb.from("parishes").select("name,vicariate").order("name").then(function (r) {
+  sb.from("parishes").select("name,vicariate").eq("active", true).order("name").then(function (r) {
     if (r.error || !r.data) { $("parish").innerHTML = '<option value="">Could not load parishes</option>'; return; }
     var g = {}; r.data.forEach(function (p) { (g[p.vicariate] = g[p.vicariate] || []).push(p.name); });
     var h = '<option value="">Select your parish…</option>';
@@ -98,13 +98,13 @@
     if (!v("c-name") || v("c-phone").replace(/[^0-9]/g, "").length < 9) return msg("Please enter your name and a valid phone number.");
     if (!(amt > 0)) return msg("Please enter the amount you deposited.");
     if (v("c-ref").length < 4) return msg("Please enter the bank reference or deposit slip number.");
-    
+
     var b = $("c-go"); b.disabled = true; b.textContent = "Submitting…";
     var r = await sb.rpc("submit_parish_claim", { p_parish: v("parish"), p_name: v("c-name"), p_phone: v("c-phone"), p_amount: amt, p_ref: v("c-ref"), p_note: v("c-note") });
-    
+
     b.disabled = false; b.textContent = "Submit payment details";
     if (r.error) return msg(r.error.message);
-    
+
     $("form").classList.add("hidden"); $("done").classList.remove("hidden");
     $("done").innerHTML = '<div class="alert ok"><b>Thank you.</b> We received the details for <b>' + E(v("parish")) + "</b>: UGX " + n(amt) + ", reference " + E(v("c-ref")) + ". The treasurer will confirm it against the bank statement. Keep your deposit slip.</div>";
   };
