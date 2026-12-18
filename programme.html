@@ -6,148 +6,142 @@
 <title>Programme · HDYC 2027</title>
 <meta name="theme-color" content="#0b1f3a">
 <style>
-.dtabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin:16px 0 8px}
-.dtabs button{flex:0 0 auto;padding:8px 14px;border-radius:10px;border:2px solid var(--navy);background:#fff;color:var(--navy);font-weight:700;cursor:pointer;font-size:.88rem}
-.dtabs button.on{background:var(--navy);color:#fff}
-.filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin:0 0 12px}
-.filters button{flex:0 0 auto;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--muted);font-weight:600;cursor:pointer;font-size:.82rem}
-.filters button.on{background:var(--gold);border-color:var(--gold);color:var(--navy)}
-.tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 14px}
-.dsec{display:none}.dsec.on{display:block}
-.pi{display:grid;grid-template-columns:110px 1fr;gap:12px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:12px;margin-bottom:10px}
-.pi.mass{border-left-color:#7c3aed}.pi.talk{border-left-color:#2563eb}.pi.meal{border-left-color:#1f8f4e}.pi.activity{border-left-color:#c9a227}
-.pi.next{box-shadow:0 0 0 3px rgba(201,162,39,.45);background:#fffbea}
-.pi .t{font-weight:700;color:var(--navy);font-size:.85rem}
-.pi h3{margin:0 0 4px;font-size:1rem}
-.pi p{margin:0 0 4px;font-size:.9rem}
-.pi .r{font-size:.78rem;color:var(--muted)}
-.pi .tag{display:inline-block;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:3px}
-.nextbar{background:var(--navy);color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:.92rem}
-.nextbar b{color:var(--gold-2)}
-@media(max-width:480px){.pi{grid-template-columns:1fr;gap:4px}}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:14px 0 10px;border-bottom:2px solid var(--line);padding-bottom:10px}
+.tabs button{padding:10px 14px;border-radius:8px;border:0;background:transparent;color:var(--muted);font-weight:700;cursor:pointer;font-size:.9rem;white-space:nowrap}
+.tabs button.on{background:var(--navy);color:#fff}
+.day-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding:16px 0 6px;border-bottom:2px solid var(--gold);margin-top:14px}
+.day-head h2{margin:0;font-size:1.35rem;color:var(--navy)}
+.day-head .sub{color:var(--muted);font-size:.9rem}
+.day-head .theme{color:var(--gold);font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:1px}
+.prog-item{display:grid;grid-template-columns:92px 1fr;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.prog-item .tm{font-weight:800;color:var(--navy);font-size:.95rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.prog-item .tt{font-weight:800;color:var(--navy)}
+.prog-item .dt{color:var(--muted);font-size:.9rem;margin-top:2px}
+.prog-item .rs{color:var(--ink);font-size:.82rem;margin-top:4px}
+.prog-item .rs b{color:var(--navy)}
+.prog-empty{color:var(--muted);padding:30px 0;text-align:center}
+@media(max-width:520px){.prog-item{grid-template-columns:70px 1fr;gap:10px}}
 @media print{
-  .dsec{display:block!important;page-break-inside:avoid}
-  .dtabs,.filters,.tools,.nextbar{display:none!important}
-  .pi{break-inside:avoid;border:1px solid #999}
+  .hd,.ft,.noprint,.fab,#install-bar,.tabs{display:none!important}
+  body{background:#fff}
+  .section{padding:0}
+  .prog-item{page-break-inside:avoid}
+  .day-head{page-break-after:avoid}
 }
 </style>
 </head>
 <body data-page="programme">
 <header id="site-header"></header>
-<main class="section"><div class="container" style="max-width:780px">
-<h1 class="center">Programme</h1>
-<p class="center muted" id="sub">5–9 January 2027 · Mpasaana Parish</p>
-<div id="nextbar"></div>
-<div class="tools noprint">
-  <button class="btn btn-gold" id="b-cal" type="button">📅 Add Masses &amp; highlights to my calendar</button>
-  <button class="btn btn-ghost dark" id="b-print" type="button">🖨️ Print</button>
-</div>
-<div class="dtabs noprint" id="tabs"></div>
-<div class="filters noprint" id="filters"></div>
-<div id="days"><p class="center muted">Loading…</p></div>
+<main class="section"><div class="container" style="max-width:820px">
+  <div class="center" style="margin-bottom:8px">
+    <h1 style="margin-bottom:4px">Conference Programme</h1>
+    <p class="muted" style="margin-bottom:2px">5–9 January 2027 · Mpasaana Parish, Kibaale Vicariate</p>
+    <p class="small" style="color:var(--gold);font-weight:700;margin-bottom:2px">“Take courage! I have overcome the world” (Jn 16:33)</p>
+    <p class="small muted" id="prog-sum"></p>
+    <div class="btn-row noprint" style="margin-top:8px">
+      <button class="btn btn-ghost dark" type="button" id="printBtn">🖨️ Print programme</button>
+    </div>
+  </div>
+
+  <div class="tabs noprint" id="dayTabs"></div>
+  <div id="prog"><p class="prog-empty">Loading programme…</p></div>
 </div></main>
 <footer id="site-footer"></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/assets/site.js"></script>
 <script>
-(async function(){
-"use strict";
-var $ = function(i){return document.getElementById(i);};
-var DAYS = ["Tue 5 Jan","Wed 6 Jan","Thu 7 Jan","Fri 8 Jan","Sat 9 Jan"];
-var DAY_DATES = [[2027,1,5],[2027,1,6],[2027,1,7],[2027,1,8],[2027,1,9]];
-var FILTERS = [["all","All"],["mass","Masses & Prayer"],["talk","Talks"],["activity","Activities"],["meal","Meals"]];
-var LABEL = {mass:"Mass & Prayer",talk:"Talk",activity:"Activity",meal:"Meal"};
-var ITEMS = [], curDay = 1, curFilter = "all";
+(function () {
+  "use strict";
+  var $ = function (i) { return document.getElementById(i); };
+  var E = HDYC.esc;
 
-function cat(x){
-  var s = ((x.title||"")+" "+(x.details||"")).toLowerCase();
-  if (/breakfast|lunch|supper|dinner|tea break|meal/.test(s)) return "meal";
-  if (/mass|rosary|adoration|confession|prayer|worship|praise|liturgy|benediction|vigil/.test(s)) return "mass";
-  if (/talk|session|workshop|teaching|plenary|address|panel|q&a|questions|keynote|lecture|testimon/.test(s)) return "talk";
-  return "activity";
-}
-function parseTime(str){
-  var m = /(\d{1,2})[:.](\d{2})\s*(am|pm)?/i.exec(str||"");
-  if (!m) { m = /(\d{1,2})\s*(am|pm)/i.exec(str||""); if (!m) return null; m = [m[0], m[1], "00", m[2]]; }
-  var h = +m[1], mi = +m[2], ap = (m[3]||"").toLowerCase();
-  if (ap === "pm" && h < 12) h += 12;
-  if (ap === "am" && h === 12) h = 0;
-  return h*60+mi;
-}
-function toUTC(day, mins){ var d = DAY_DATES[day-1]; return new Date(Date.UTC(d[0], d[1]-1, d[2], 0, mins-180)); }
-function icsStamp(dt){ return dt.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,""); }
-function icsEsc(s){ return String(s||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n"); }
+  var DAYS = [
+    { no: 1, label: "Tue 5 Jan",  theme: "We Come Together" },
+    { no: 2, label: "Wed 6 Jan",  theme: "We Learn" },
+    { no: 3, label: "Thu 7 Jan",  theme: "We Grow & Participate" },
+    { no: 4, label: "Fri 8 Jan",  theme: "We Connect & Witness" },
+    { no: 5, label: "Sat 9 Jan",  theme: "We Are Sent" }
+  ];
 
-function render(){
-  $("days").innerHTML = DAYS.map(function(d, i){
-    var day = i + 1;
-    var items = ITEMS.filter(function(x){ return x.day_no === day && (curFilter === "all" || x._c === curFilter); });
-    var html = '<section class="dsec'+(day===curDay?' on':'')+'" id="d'+day+'"><h2>'+d+'</h2>';
-    if (!items.length) html += '<p class="muted">Nothing in this category for this day.</p>';
-    else html += items.map(function(x){
-      return '<div class="pi '+x._c+(x._next?' next':'')+'"><div class="t">'+HDYC.esc(x.start_time||"")+(x._next?'<br><span class="badge warn">Next up</span>':'')+'</div><div>'
-        + '<span class="tag">'+LABEL[x._c]+'</span><h3>'+HDYC.esc(x.title)+'</h3>'
-        + (x.details?"<p>"+HDYC.esc(x.details)+"</p>":"")
-        + (x.responsible?"<div class='r'>Responsible: "+HDYC.esc(x.responsible)+"</div>":"")
-        + '</div></div>';
-    }).join("");
-    return html + '</section>';
-  }).join("");
-  document.querySelectorAll("#tabs button").forEach(function(b){ b.classList.toggle("on", +b.dataset.d === curDay); });
-  document.querySelectorAll("#filters button").forEach(function(b){ b.classList.toggle("on", b.dataset.f === curFilter); });
-}
-
-function markNext(){
-  var nowK = new Date(Date.now() + 3*36e5); // Kampala clock via UTC fields
-  var y = nowK.getUTCFullYear(), mo = nowK.getUTCMonth()+1, dd = nowK.getUTCDate();
-  var idx = -1;
-  for (var i = 0; i < DAY_DATES.length; i++) if (DAY_DATES[i][0]===y && DAY_DATES[i][1]===mo && DAY_DATES[i][2]===dd) idx = i;
-  if (idx < 0) return;
-  var nowMin = nowK.getUTCHours()*60 + nowK.getUTCMinutes();
-  var list = ITEMS.filter(function(x){ return x.day_no === idx+1 && parseTime(x.start_time) !== null; });
-  var nx = list.filter(function(x){ return parseTime(x.start_time) >= nowMin; })[0];
-  if (nx) {
-    nx._next = true;
-    $("nextbar").innerHTML = '<div class="nextbar">⏭️ <b>Next:</b> '+HDYC.esc(nx.start_time)+' — '+HDYC.esc(nx.title)+'</div>';
+  function toMin(t) {
+    var s = String(t || "").trim();
+    var m = /(\d{1,2})[:.](\d{2})\s*(am|pm)?/i.exec(s);
+    if (!m) {
+      m = /(\d{1,2})\s*(am|pm)/i.exec(s);
+      if (!m) return 9999;
+      m = [m[0], m[1], "00", m[2]];
+    }
+    var h = parseInt(m[1], 10), mi = parseInt(m[2], 10), ap = (m[3] || "").toLowerCase();
+    if (ap === "pm" && h < 12) h += 12;
+    if (ap === "am" && h === 12) h = 0;
+    return h * 60 + mi;
   }
-  curDay = idx + 1;
-}
 
-function addToCalendar(){
-  var evs = ITEMS.filter(function(x){ return (x._c === "mass" || x._c === "talk") && parseTime(x.start_time) !== null; });
-  if (!evs.length) return HDYC.toast("No timed highlights to add yet.", "err");
-  var L = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//HDYC 2027//EN","CALSCALE:GREGORIAN"];
-  evs.forEach(function(x, i){
-    var s = parseTime(x.start_time), st = toUTC(x.day_no, s), en = toUTC(x.day_no, s + 60);
-    L.push("BEGIN:VEVENT","UID:hdyc27-"+x.day_no+"-"+i+"@hdyc","DTSTAMP:"+icsStamp(new Date()),
-      "DTSTART:"+icsStamp(st),"DTEND:"+icsStamp(en),
-      "SUMMARY:"+icsEsc("DYC 2027: "+x.title),
-      "LOCATION:"+icsEsc("Mpasaana Parish, Kibaale Vicariate"),
-      "DESCRIPTION:"+icsEsc(x.details||""),
-      "BEGIN:VALARM","TRIGGER:-PT15M","ACTION:DISPLAY","DESCRIPTION:Starting soon","END:VALARM","END:VEVENT");
-  });
-  L.push("END:VCALENDAR");
-  var blob = new Blob([L.join("\r\n")], {type:"text/calendar"});
-  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "HDYC2027-highlights.ics";
-  document.body.appendChild(a); a.click(); a.remove();
-  HDYC.toast("Calendar file ready — open it to add the events.", "ok");
-}
+  var ALL = [], current = "1";
 
-if (!HDYC.sb) { $("days").innerHTML = '<div class="alert err">Not connected.</div>'; return; }
-var r = await HDYC.sb.from("programme_items").select("*").order("day_no").order("sort");
-if (r.error || !r.data) { $("days").innerHTML = '<div class="alert err">Could not load the programme. Check your connection and refresh.</div>'; return; }
-ITEMS = r.data.map(function(x){ x._c = cat(x); return x; });
+  async function load() {
+    if (!HDYC.sb) { $("prog").innerHTML = '<p class="prog-empty">Database not connected.</p>'; return; }
+    var r = await HDYC.sb.from("programme_items").select("*").order("day_no");
+    if (r.error) { $("prog").innerHTML = '<p class="prog-empty">Could not load programme: ' + E(r.error.message) + '</p>'; return; }
+    ALL = (r.data || []).slice().sort(function (a, b) {
+      var da = Number(a.day_no || 0), db = Number(b.day_no || 0);
+      if (da !== db) return da - db;
+      var sa = Number(a.sort || 0), sb = Number(b.sort || 0);
+      if (sa !== sb) return sa - sb;
+      return toMin(a.start_time || a.time) - toMin(b.start_time || b.time);
+    });
+    renderTabs();
+    render();
+  }
 
-$("tabs").innerHTML = DAYS.map(function(d,i){ return '<button type="button" data-d="'+(i+1)+'">'+d+'</button>'; }).join("");
-$("filters").innerHTML = FILTERS.map(function(f){ return '<button type="button" data-f="'+f[0]+'">'+f[1]+'</button>'; }).join("");
-document.querySelectorAll("#tabs button").forEach(function(b){ b.onclick = function(){ curDay = +b.dataset.d; render(); }; });
-document.querySelectorAll("#filters button").forEach(function(b){ b.onclick = function(){ curFilter = b.dataset.f; render(); }; });
-$("b-cal").onclick = addToCalendar;
-$("b-print").onclick = function(){ window.print(); };
+  function renderTabs() {
+    var tabs = DAYS.map(function (d) {
+      var n = ALL.filter(function (x) { return Number(x.day_no) === d.no; }).length;
+      return '<button type="button" data-day="' + d.no + '"' + (current === String(d.no) ? ' class="on"' : "") + ">Day " + d.no + " · " + d.label + " (" + n + ")</button>";
+    }).join("");
+    tabs += '<button type="button" data-day="all"' + (current === "all" ? ' class="on"' : "") + ">All days</button>";
+    $("dayTabs").innerHTML = tabs;
+    $("dayTabs").querySelectorAll("button").forEach(function (b) {
+      b.onclick = function () { current = b.dataset.day; renderTabs(); render(); };
+    });
+  }
 
-markNext();
-render();
+  function render() {
+    var list = (current === "all") ? ALL : ALL.filter(function (x) { return String(x.day_no) === current; });
+    if (!list.length) {
+      $("prog").innerHTML = '<p class="prog-empty">No programme items yet.</p>';
+      $("prog-sum").textContent = "";
+      return;
+    }
+    $("prog-sum").textContent = ALL.length + " sessions · 5 days";
+
+    var html = "";
+    DAYS.forEach(function (d) {
+      var items = list.filter(function (x) { return Number(x.day_no) === d.no; });
+      if (!items.length) return;
+      html += '<div class="day-head"><div><h2>Day ' + d.no + ' · ' + E(d.label) + '</h2>'
+        + '<div class="sub">' + E(d.theme) + '</div></div></div>';
+      html += items.map(function (x) {
+        var tm = x.start_time || x.time || "";
+        return '<div class="prog-item">'
+          + '<div class="tm">' + E(tm) + '</div>'
+          + '<div>'
+          + '<div class="tt">' + E(x.title || "") + '</div>'
+          + (x.details ? '<div class="dt">' + E(x.details) + '</div>' : "")
+          + (x.responsible ? '<div class="rs"><b>Responsible:</b> ' + E(x.responsible) + '</div>' : "")
+          + '</div></div>';
+      }).join("");
+    });
+    $("prog").innerHTML = html;
+  }
+
+  $("printBtn").onclick = function () {
+    if (current !== "all") { current = "all"; renderTabs(); render(); }
+    setTimeout(function () { window.print(); }, 150);
+  };
+
+  load();
 })();
 </script>
 </body>
