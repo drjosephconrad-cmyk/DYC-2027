@@ -528,9 +528,27 @@ function renderRegs() {
 }
 $("q").oninput = renderRegs;
 
+/* ===== GROUPS — View Cards + Admin-only 🗑️ delete ===== */
 function renderGroups() {
+  var isAdmin = (USER_ROLE === "Admin");
   $("group-tbody").innerHTML = G.map(function (x) {
-    return "<tr><td><b>" + E(x.group_ref || "") + "</b></td><td>" + E(x.name || "") + "</td><td>" + E(x.parish || "") + "</td><td>" + (x.member_count || 0) + "</td><td>" + n(x.total_fee) + "</td><td>" + n(x.total_paid) + "</td><td>" + n(x.total_balance) + '</td><td><span class="badge ' + bc(x.payment_status) + '">' + E(x.payment_status || "") + '</span></td><td><button class="sbtn g" onclick="viewGroup(\'' + E(x.group_ref || "") + '\')">View Cards</button></td></tr>';
+    var safeRef  = E(x.group_ref || "");
+    var safeName = E(x.name || "").replace(/"/g, "&quot;");
+    return "<tr>"
+      + "<td><b>" + safeRef + "</b></td>"
+      + "<td>" + E(x.name || "") + "</td>"
+      + "<td>" + E(x.parish || "") + "</td>"
+      + "<td>" + (x.member_count || 0) + "</td>"
+      + "<td>" + n(x.total_fee) + "</td>"
+      + "<td>" + n(x.total_paid) + "</td>"
+      + "<td>" + n(x.total_balance) + "</td>"
+      + '<td><span class="badge ' + bc(x.payment_status) + '">' + E(x.payment_status || "") + "</span></td>"
+      + "<td>"
+      + '<button class="sbtn g" onclick="viewGroup(\'' + safeRef + '\')">View Cards</button>'
+      + (isAdmin
+          ? ' <button class="sbtn r" data-act="del-group" data-ref="' + safeRef + '" data-name="' + safeName + '" data-count="' + (x.member_count || 0) + '" data-paid="' + (x.total_paid || 0) + '">🗑️</button>'
+          : "")
+      + "</td></tr>";
   }).join("") || '<tr><td colspan="9" class="muted">No groups found.</td></tr>';
 }
 
@@ -907,6 +925,32 @@ document.addEventListener("click", async function (e) {
     b.disabled = false; b.textContent = originalText;
     if (r.error) return alert(r.error.message);
     HDYC.toast(name + " deleted.", "ok"); load();
+  }
+  else if (b.dataset.act === "del-group") {
+    var ref  = b.dataset.ref || "";
+    var nm   = b.dataset.name || ref;
+    var cnt  = parseInt(b.dataset.count || "0", 10);
+    var paidG = parseInt(b.dataset.paid  || "0", 10);
+    var w = "Delete group “" + nm + "” (" + ref + ")";
+    if (cnt > 0) w += " and its " + cnt + " member(s)?";
+    if (paidG > 0) w += "\n\n⚠️ UGX " + paidG.toLocaleString() + " already recorded — that payment record will also be deleted. This cannot be undone.";
+    else           w += "\n\nThis cannot be undone.";
+    if (!confirm(w)) return;
+    var orig = b.textContent; b.disabled = true; b.textContent = "…";
+    var rg = await HDYC.sb.rpc("delete_group", { p_group_ref: ref });
+    b.disabled = false; b.textContent = orig;
+    if (rg.error) {
+      if (/does not exist/i.test(rg.error.message || "")) {
+        return alert("Delete function missing — run 38_delete_group.sql in Supabase.");
+      }
+      return alert(rg.error.message);
+    }
+    var dg = rg.data || {};
+    if (dg.error === "group_not_found") { alert("Group not found."); load(); return; }
+    if (dg.error) return alert("Could not delete: " + dg.error);
+    HDYC.toast("Deleted " + (dg.name || ref) + " · " + (dg.deleted_members || 0) + " member(s)", "ok");
+    load();
+    return;
   }
   else if (b.dataset.parish) {
     modalMode = "parish"; activeParish = b.dataset.parish;
