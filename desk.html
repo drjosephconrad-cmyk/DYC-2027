@@ -107,8 +107,12 @@ var E = HDYC.esc;
 if (!HDYC.sb) return alert("Not connected");
 var sess = await HDYC.sb.auth.getSession();
 if (!sess.data.session) { location.href = "/signin.html#team"; return; }
-var role = (await HDYC.sb.rpc("get_my_role")).data || "";
-if (role !== "Admin" && role !== "Treasurer") { alert("Only the Treasurer and Admin can use the payment desk."); location.href = "/dashboard.html"; return; }
+var role = String((await HDYC.sb.rpc("get_my_role")).data || "").trim();
+var roleLower = role.toLowerCase();
+if (roleLower !== "admin" && roleLower !== "treasurer") {
+  alert("Only the Treasurer and Admin can use the payment desk.");
+  location.href = "/dashboard.html"; return;
+}
 $("who").textContent = (sess.data.session.user.email || "") + " · " + role;
 
 function n(v) { return Number(v || 0).toLocaleString("en-UG"); }
@@ -117,7 +121,7 @@ function printHTML(html) {
   $("printbox").innerHTML = html; document.body.classList.add("pr");
   setTimeout(function () { window.print(); setTimeout(function () { document.body.classList.remove("pr"); $("printbox").innerHTML = ""; }, 600); }, 150);
 }
-function dstr(v) { return new Date(v).toLocaleString("en-GB", { timeZone: "Africa/Kampala", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
+function dstr(v) { return v ? new Date(v).toLocaleString("en-GB", { timeZone: "Africa/Kampala", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : ""; }
 
 // ---------- parish list ----------
 var PARISHES = [], DATA = null, CUR = "", SEL = {};
@@ -125,7 +129,8 @@ async function loadParishes() {
   var r = await HDYC.sb.rpc("desk_parishes");
   if (r.error) { $("p-list").innerHTML = '<div class="errbox">' + E(r.error.message) + "</div>"; return; }
   PARISHES = r.data || [];
-  var out = PARISHES.reduce(function (s, x) { return s + Number(x.outstanding || 0); }, 0), ppl = PARISHES.reduce(function (s, x) { return s + Number(x.people || 0); }, 0);
+  var out = PARISHES.reduce(function (s, x) { return s + Number(x.outstanding || 0); }, 0);
+  var ppl = PARISHES.reduce(function (s, x) { return s + Number(x.people || 0); }, 0);
   $("p-sum").innerHTML = "<span>" + PARISHES.length + " parishes</span><span>" + n(ppl) + " people</span><span>Still owed: UGX " + n(out) + "</span>";
   drawParishes();
 }
@@ -142,6 +147,7 @@ $("p-list").addEventListener("click", function (e) { var r = e.target.closest("[
 
 async function loadReceipts() {
   var r = await HDYC.sb.from("desk_receipts").select("*").order("created_at", { ascending: false }).limit(30);
+  if (r.error) { $("rc-list").innerHTML = '<span class="muted">' + E(r.error.message) + '</span>'; return; }
   window.RECEIPTS = r.data || [];
   $("rc-list").innerHTML = window.RECEIPTS.length ? window.RECEIPTS.map(function (x, i) {
     return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)"><div><b>' + E(x.receipt_no || "") + "</b> · UGX " + n(x.total)
@@ -153,12 +159,13 @@ $("rc-list").addEventListener("click", function (e) { var b = e.target.closest("
 // ---------- one parish ----------
 async function openParish(name) {
   CUR = name; SEL = {}; msg("");
-  $("v-list").classList.add("hidden"); $("v-parish").classList.remove("hidden"); $("pp-name").textContent = name; $("pp-list").innerHTML = '<p class="muted small">Loading…</p>';
+  $("v-list").classList.add("hidden"); $("v-parish").classList.remove("hidden");
+  $("pp-name").textContent = name; $("pp-list").innerHTML = '<p class="muted small">Loading…</p>';
   var r = await HDYC.sb.rpc("desk_parish", { p_parish: name });
   if (r.error || !r.data) { $("pp-list").innerHTML = '<div class="errbox">' + E((r.error && r.error.message) || "Could not load") + "</div>"; return; }
   DATA = r.data;
   var opts = '<option value="all">All groups and individuals</option><option value="ind">Individuals only</option>';
-  DATA.groups.forEach(function (g, i) { opts += '<option value="g' + i + '">' + E(g.name || g.group_ref || ("Group " + (i + 1))) + "</option>"; });
+  (DATA.groups || []).forEach(function (g, i) { opts += '<option value="g' + i + '">' + E(g.name || g.group_ref || ("Group " + (i + 1))) + "</option>"; });
   $("f-group").innerHTML = opts; $("f-show").value = "unpaid";
   drawPeople();
   loadContribution(name);
@@ -168,10 +175,10 @@ async function loadContribution(name) {
   var r = await HDYC.sb.from("parish_contribution_status").select("*").ilike("parish", name).limit(1);
   var x = r.data && r.data[0]; if (r.error || !x) return;
   var bal = Number(x.balance || 0);
-  $("pp-contrib").innerHTML = '<div class="' + (bal <= 0 ? "okbox" : "warnbox") + '">⛪ <b>Parish contribution</b> (a separate account from the UGX fees below): due UGX ' + n(x.due) + " · paid UGX " + n(x.paid) + " · balance UGX " + n(bal) + " · " + E(x.status || "") + '. <span class="small">Record it in the Command Center, Parish tab.</span></div>';
+  $("pp-contrib").innerHTML = '<div class="' + (bal <= 0 ? "okbox" : "warnbox") + '">⛪ <b>Parish contribution</b> (separate from the individual UGX fees below): due UGX ' + n(x.due) + " · paid UGX " + n(x.paid) + " · balance UGX " + n(bal) + " · " + E(x.status || "") + '.</div>';
 }
 function groupIndexOf(p) {
-  for (var i = 0; i < DATA.groups.length; i++) {
+  for (var i = 0; i < (DATA.groups || []).length; i++) {
     var g = DATA.groups[i];
     if ((p.group_ref && g.group_ref && String(g.group_ref) === String(p.group_ref)) || (p.group_id && g.id != null && String(g.id) === String(p.group_id))) return i;
   }
@@ -183,25 +190,27 @@ function shown() {
     var gi = groupIndexOf(p);
     if (gv === "ind" && gi !== -1) return false;
     if (gv.charAt(0) === "g" && gi !== +gv.slice(1)) return false;
-    if (sv === "unpaid" && !(p.balance > 0)) return false;
-    if (sv === "nocard" && (p.balance > 0 || p.card_code)) return false;
+    if (sv === "unpaid" && !(Number(p.balance || 0) > 0)) return false;
+    if (sv === "nocard" && (Number(p.balance || 0) > 0 || p.card_code)) return false;
     return true;
   });
 }
 function drawPeople() {
-  var all = DATA.people, paid = all.filter(function (p) { return !(p.balance > 0); }).length, due = all.reduce(function (s, p) { return s + p.balance; }, 0);
+  var all = DATA.people || [];
+  var paid = all.filter(function (p) { return !(Number(p.balance || 0) > 0); }).length;
+  var due = all.reduce(function (s, p) { return s + Number(p.balance || 0); }, 0);
   $("pp-sum").innerHTML = "<span>" + all.length + " people</span><span>" + paid + " paid</span><span>UGX " + n(due) + " due</span><span>" + all.filter(function (p) { return p.card_code; }).length + " have cards</span>";
   var list = shown();
   $("pp-list").innerHTML = list.map(function (p) {
-    var gi = groupIndexOf(p), g = gi > -1 ? (DATA.groups[gi].name || "Group") : "Individual";
+    var gi = groupIndexOf(p), g = gi > -1 ? ((DATA.groups[gi].name || DATA.groups[gi].group_ref) || "Group") : "Individual";
     return '<label class="pl"><input type="checkbox" data-r="' + E(p.reg_number) + '"' + (SEL[p.reg_number] ? " checked" : "") + '><div class="nm"><b>' + E(p.full_name) + '</b><span class="small muted">' + E(p.reg_number) + " · " + E(g) + " · " + E(p.role || "") + "</span></div>"
-      + '<div style="text-align:right">' + (p.balance > 0 ? '<span class="badge bad">UGX ' + n(p.balance) + "</span>" : '<span class="badge ok">Paid</span>') + (p.card_code ? '<div class="small muted">' + E(p.card_code) + "</div>" : "") + "</div></label>";
+      + '<div style="text-align:right">' + (Number(p.balance || 0) > 0 ? '<span class="badge bad">UGX ' + n(p.balance) + "</span>" : '<span class="badge ok">Paid</span>') + (p.card_code ? '<div class="small muted">' + E(p.card_code) + "</div>" : "") + "</div></label>";
   }).join("") || '<p class="muted small">Nobody to show with this filter.</p>';
   updateSel();
 }
 function updateSel() {
   var regs = Object.keys(SEL).filter(function (k) { return SEL[k]; });
-  var due = 0; DATA.people.forEach(function (p) { if (SEL[p.reg_number]) due += p.balance; });
+  var due = 0; DATA.people.forEach(function (p) { if (SEL[p.reg_number]) due += Number(p.balance || 0); });
   $("sel-n").textContent = regs.length; $("sel-due").textContent = "UGX " + n(due);
   $("f-amt").value = due || "";
 }
@@ -226,79 +235,88 @@ function receiptHTML(x) {
 
 // ---------- pay ----------
 $("pay").onclick = async function () {
-  var regs = Object.keys(SEL).filter(function (k) { return SEL[k]; });
-  var owing = DATA.people.filter(function (p) { return SEL[p.reg_number] && p.balance > 0; });
+  var owing = DATA.people.filter(function (p) { return SEL[p.reg_number] && Number(p.balance || 0) > 0; });
   if (!owing.length) return msg('<div class="warnbox">Select at least one person who owes money.</div>');
-  var due = owing.reduce(function (s, p) { return s + p.balance; }, 0), got = Number($("f-amt").value || 0);
-  if (got !== due) return msg('<div class="errbox">Amount received (UGX ' + n(got) + ") does not match what the selected people owe (UGX " + n(due) + "). Change the selection, or collect the right amount.</div>");
+  var due = owing.reduce(function (s, p) { return s + Number(p.balance || 0); }, 0);
+  var got = Number($("f-amt").value || 0);
+  if (got !== due) return msg('<div class="errbox">Amount received (UGX ' + n(got) + ") does not match what the selected people owe (UGX " + n(due) + "). Change the selection or enter the exact amount.</div>");
   var method = $("f-method").value, ref = $("f-ref").value.trim();
   if (method !== "Cash" && !ref) return msg('<div class="errbox">Enter the reference (MoMo transaction ID or bank slip number).</div>');
   if (!confirm("Record UGX " + n(due) + " (" + method + ") for " + owing.length + " people from " + CUR + "?")) return;
   this.disabled = true; msg('<p class="small muted">Recording…</p>');
-  var r = await HDYC.sb.rpc("desk_record_payment", { p_regs: owing.map(function (p) { return p.reg_number; }), p_method: method, p_reference: ref || null, p_note: $("f-note").value.trim() || null, p_expected: due });
+
+  var paidRegs = owing.map(function (p) { return p.reg_number; });
+  var r = await HDYC.sb.rpc("desk_record_payment", {
+    p_regs: paidRegs,
+    p_method: method,
+    p_reference: ref || null,
+    p_note: $("f-note").value.trim() || null,
+    p_expected: due
+  });
   this.disabled = false;
-  var d = r.data;
-  if (r.error || !d || d.error) {
-    var m = { amount_mismatch: "The amounts changed (server says UGX " + n(d && d.expected) + "). Reload the parish and try again.", nothing_due: "Nobody selected owes anything.", method_required: "Choose a method." };
-    return msg('<div class="errbox">' + E((d && m[d.error]) || (r.error && r.error.message) || (d && d.error) || "Error") + "</div>");
+  if (r.error) return msg('<div class="errbox">' + E(r.error.message) + "</div>");
+  var d = r.data || {};
+  if (d.error) {
+    var map = { amount_mismatch: "Amount does not match the selection.", nothing_due: "Nobody in the selection owes anything.", nothing_selected: "Nobody selected.", method_required: "Choose a method." };
+    return msg('<div class="errbox">' + E(map[d.error] || d.error) + "</div>");
   }
-    var __paidRegs = owing.map(function (p) { return p.reg_number; });
-  msg('<div class="okbox">✔ <b>Payment recorded.</b> Receipt <b>' + E(r.data.receipt_no) + '</b> for UGX ' + n(r.data.total) + '. Printing receipt…<br><button class="btn btn-gold" id="auto-assign" style="margin-top:8px">🪪 Give cards to these ' + __paidRegs.length + ' people now</button></div>');
-  printHTML(receiptHTML(r.data));
+
+  msg('<div class="okbox">✔ <b>Payment recorded.</b> Receipt <b>' + E(d.receipt_no) + '</b> for UGX ' + n(d.total) + '. Printing receipt…'
+    + '<div style="margin-top:10px"><button class="btn btn-gold" id="auto-assign" type="button">🪪 Give cards to these ' + paidRegs.length + ' people now</button></div></div>');
+  printHTML(receiptHTML(d));
+
   await openParish(CUR);
   $("f-show").value = "nocard";
-  __paidRegs.forEach(function (reg) { SEL[reg] = true; });
+  paidRegs.forEach(function (reg) { SEL[reg] = true; });
   drawPeople();
   loadReceipts();
 
   var aa = document.getElementById("auto-assign");
   if (aa) aa.onclick = async function () {
     aa.disabled = true; aa.textContent = "Assigning…";
-    var r2 = await HDYC.sb.rpc("assign_cards_bulk", { p_regs: __paidRegs });
-    aa.disabled = false; aa.textContent = "🪪 Give cards to these " + __paidRegs.length + " people now";
+    var r2 = await HDYC.sb.rpc("assign_cards_bulk", { p_regs: paidRegs });
+    aa.disabled = false; aa.textContent = "🪪 Give cards to these " + paidRegs.length + " people now";
     if (r2.error) return alert(r2.error.message);
-    var d = r2.data || {};
-    if (d.error === "not_enough_cards" || d.error === "no_card") {
-      return alert("Not enough blank cards: " + (d.detail || d.error) + "\n\nPrint more in Cards → Make & print, then click the button again.");
+    var d2 = r2.data || {};
+    if (d2.error === "not_enough_cards" || d2.error === "no_card") {
+      return alert("Not enough blank cards: " + (d2.detail || d2.error) + "\n\nPrint more in Cards → Make & print, then click the button again.");
     }
-    if (d.error) return alert(d.error);
-    var nAssigned = Array.isArray(d.assigned) ? d.assigned.length : 0;
+    if (d2.error) return alert(d2.error);
+    var nAssigned = Array.isArray(d2.assigned) ? d2.assigned.length : 0;
     HDYC.toast("Assigned " + nAssigned + " cards"
-      + (d.skipped_unpaid ? " · skipped " + d.skipped_unpaid + " unpaid" : "")
-      + (d.skipped_already_have_card ? " · " + d.skipped_already_have_card + " already had a card" : ""), "ok");
+      + (d2.skipped_unpaid ? " · skipped " + d2.skipped_unpaid + " unpaid" : "")
+      + (d2.skipped_already_have_card ? " · " + d2.skipped_already_have_card + " already had a card" : ""), "ok");
     SEL = {};
     await openParish(CUR);
     loadReceipts();
   };
-
-// ---------- give cards (bulk) ----------
-$("assign").onclick = async function () {
-  var regs = Object.keys(SEL).filter(function (k) { return SEL[k]; });
-  if (!regs.length) return msg('<div class="warnbox">Select the people who should get cards.</div>');
-  this.disabled = true; msg('<p class="small muted">Assigning cards…</p>');
-  var r = await HDYC.sb.rpc("assign_cards_bulk", { p_regs: regs });
-  this.disabled = false;
-  var d = r.data;
-  if (r.error || !d || d.error) {
-    var t = d && d.error === "no_card" ? "No blank card available: " + E(d.detail) + ". Nothing was assigned." : E((r.error && r.error.message) || (d && d.error) || "Error");
-    return msg('<div class="errbox">' + t + "</div>");
-  }
-  var a = d.assigned || [];
-  var skipNote = (d.skipped_unpaid ? " " + d.skipped_unpaid + " not paid yet, skipped." : "");
-  if (!a.length) return msg('<div class="warnbox">No cards assigned. ' + (d.skipped_already_have_card || 0) + " already have a card." + skipNote + "</div>");
-  var by = {}; a.forEach(function (x) { (by[x.category] = by[x.category] || []).push(x.card_code); });
-  var ranges = Object.keys(by).map(function (c) { var l = by[c].sort(); return "<b>" + E(c) + "</b>: " + E(l[0]) + (l.length > 1 ? " to " + E(l[l.length - 1]) : "") + " (" + l.length + " cards)"; }).join("<br>");
-  msg('<div class="okbox">✔ ' + a.length + " cards assigned" + (d.skipped_already_have_card ? " (" + d.skipped_already_have_card + " already had one)" : "") + "." + skipNote + "<br>" + ranges
-    + '<div class="btn-row" style="justify-content:flex-start;margin-top:10px"><button class="sbtn" id="slip" type="button">🖨️ Print packet slip</button></div></div>');
-  var rows = a.slice().sort(function (x, y) { return x.card_code < y.card_code ? -1 : 1; }).map(function (x, i) { return "<tr><td>" + (i + 1) + "</td><td>" + E(x.card_code) + "</td><td>" + E(x.full_name) + "</td><td>" + E(x.reg_number) + "</td><td>" + E(x.category) + "</td></tr>"; }).join("");
-  $("slip").onclick = function () {
-    printHTML('<div class="rc"><h2>Card packet · ' + E(CUR) + '</h2><div class="sub">' + E(dstr(new Date())) + " · " + a.length + " cards</div><p style=\"font-size:9pt\">" + ranges
-      + "</p><table><tr><th>#</th><th>Card</th><th>Name (write on the card)</th><th>Reg. no.</th><th>Type</th></tr>" + rows + '</table><div class="sig"><div>Prepared by</div><div>Received by (group leader)</div></div></div>');
-  };
-  var r2 = await HDYC.sb.rpc("desk_parish", { p_parish: CUR }); if (r2.data) DATA = r2.data; drawPeople();
 };
 
-loadParishes(); loadReceipts();
+// ---------- assign (manual button) ----------
+$("assign").onclick = async function () {
+  var regs = Object.keys(SEL).filter(function (k) { return SEL[k]; });
+  if (!regs.length) return msg('<div class="warnbox">Select at least one person to give a card to.</div>');
+  if (!confirm("Give cards to " + regs.length + " selected people?")) return;
+  this.disabled = true; msg('<p class="small muted">Assigning…</p>');
+  var r = await HDYC.sb.rpc("assign_cards_bulk", { p_regs: regs });
+  this.disabled = false;
+  if (r.error) return msg('<div class="errbox">' + E(r.error.message) + "</div>");
+  var d = r.data || {};
+  if (d.error) {
+    if (d.error === "no_card" || d.error === "not_enough_cards") return msg('<div class="errbox">Not enough blank cards: ' + E(d.detail || d.error) + ". Print more in Cards → Make & print.</div>");
+    return msg('<div class="errbox">' + E(d.error) + "</div>");
+  }
+  var nAssigned = Array.isArray(d.assigned) ? d.assigned.length : 0;
+  msg('<div class="okbox">✔ Assigned <b>' + nAssigned + '</b> cards'
+    + (d.skipped_unpaid ? " · skipped " + d.skipped_unpaid + " unpaid" : "")
+    + (d.skipped_already_have_card ? " · " + d.skipped_already_have_card + " already had a card" : "") + "</div>");
+  HDYC.toast("Assigned " + nAssigned + " cards", "ok");
+  SEL = {};
+  await openParish(CUR);
+};
+
+loadParishes();
+loadReceipts();
 })();
 </script>
 </body>
