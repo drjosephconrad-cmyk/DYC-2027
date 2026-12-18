@@ -242,13 +242,34 @@ $("pay").onclick = async function () {
     var m = { amount_mismatch: "The amounts changed (server says UGX " + n(d && d.expected) + "). Reload the parish and try again.", nothing_due: "Nobody selected owes anything.", method_required: "Choose a method." };
     return msg('<div class="errbox">' + E((d && m[d.error]) || (r.error && r.error.message) || (d && d.error) || "Error") + "</div>");
   }
-  msg('<div class="okbox">✔ Recorded <b>UGX ' + n(d.total) + "</b> for " + d.count + " people. Receipt <b>" + E(d.receipt_no) + "</b>. Now give them cards with the button above.</div>");
-  d.parish = CUR; d.method = method; d.reference = ref; d.created_at = new Date().toISOString();
-  printHTML(receiptHTML(d));
-  var keep = {}; owing.forEach(function (p) { keep[p.reg_number] = true; });
-  var r2 = await HDYC.sb.rpc("desk_parish", { p_parish: CUR }); if (r2.data) DATA = r2.data;
-  SEL = keep; drawPeople();
-};
+    var __paidRegs = owing.map(function (p) { return p.reg_number; });
+  msg('<div class="okbox">✔ <b>Payment recorded.</b> Receipt <b>' + E(r.data.receipt_no) + '</b> for UGX ' + n(r.data.total) + '. Printing receipt…<br><button class="btn btn-gold" id="auto-assign" style="margin-top:8px">🪪 Give cards to these ' + __paidRegs.length + ' people now</button></div>');
+  printHTML(receiptHTML(r.data));
+  await openParish(CUR);
+  $("f-show").value = "nocard";
+  __paidRegs.forEach(function (reg) { SEL[reg] = true; });
+  drawPeople();
+  loadReceipts();
+
+  var aa = document.getElementById("auto-assign");
+  if (aa) aa.onclick = async function () {
+    aa.disabled = true; aa.textContent = "Assigning…";
+    var r2 = await HDYC.sb.rpc("assign_cards_bulk", { p_regs: __paidRegs });
+    aa.disabled = false; aa.textContent = "🪪 Give cards to these " + __paidRegs.length + " people now";
+    if (r2.error) return alert(r2.error.message);
+    var d = r2.data || {};
+    if (d.error === "not_enough_cards" || d.error === "no_card") {
+      return alert("Not enough blank cards: " + (d.detail || d.error) + "\n\nPrint more in Cards → Make & print, then click the button again.");
+    }
+    if (d.error) return alert(d.error);
+    var nAssigned = Array.isArray(d.assigned) ? d.assigned.length : 0;
+    HDYC.toast("Assigned " + nAssigned + " cards"
+      + (d.skipped_unpaid ? " · skipped " + d.skipped_unpaid + " unpaid" : "")
+      + (d.skipped_already_have_card ? " · " + d.skipped_already_have_card + " already had a card" : ""), "ok");
+    SEL = {};
+    await openParish(CUR);
+    loadReceipts();
+  };
 
 // ---------- give cards (bulk) ----------
 $("assign").onclick = async function () {
