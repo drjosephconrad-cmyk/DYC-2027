@@ -31,7 +31,7 @@ table.t{width:100%;border-collapse:collapse;font-size:.88rem}table.t th,table.t 
 .cd.empty{border:0}
 .cd .hole{position:absolute;top:2.5mm;left:50%;width:9mm;height:3mm;margin-left:-4.5mm;border:.3mm solid #999;border-radius:2mm}
 
-/* ---- card header: logos + diocese text (renamed from .hd so site.js cannot hide it) ---- */
+/* card header: logos + diocese text (renamed from .hd so site.js cannot hide it) */
 .cd .chd{display:flex;align-items:center;justify-content:center;gap:2.5mm;padding:7mm 3mm 2mm;background:#fff;color:#111;border:0;position:static;text-align:center}
 .cd .chd .lbadge{width:13mm;height:13mm;border-radius:50%;border:.5mm solid #c9a227;background:#fff;padding:1mm;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}
 .cd .chd .lbadge img{width:100%;height:100%;object-fit:contain;border-radius:50%;display:block}
@@ -80,7 +80,6 @@ table.t{width:100%;border-collapse:collapse;font-size:.88rem}table.t th,table.t 
   body.printing>*:not(#sheet){display:none!important}
   body.printing{margin:0;background:#fff}
   body.printing #sheet{display:block!important}
-  /* beat any global print rules from site.js */
   body.printing #sheet .cd .chd{display:flex!important;position:static!important;background:#fff!important;color:#111!important;border:0!important}
   body.printing #sheet .cd .cft{display:block!important;position:static!important;background:transparent!important;color:#444!important;padding:0!important;border:0!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -133,23 +132,41 @@ table.t{width:100%;border-collapse:collapse;font-size:.88rem}table.t th,table.t 
       <div class="btn-row" style="justify-content:flex-start;margin-top:10px"><button class="btn btn-gold" id="g-make" type="button">Generate cards</button></div>
       <div id="g-out"></div>
     </div>
+
     <div class="card" style="margin-top:12px" id="ld-card">
-      <h3 style="margin-top:0">Youth Leader cards (blue, one set per parish)</h3>
-      <p class="small muted">Each card is printed with the parish name. There are <b id="ld-pc">…</b> parishes in the system.</p>
-      <div class="row"><label class="small" style="flex:none">Cards per parish</label><input id="ld-per" type="number" min="1" max="10" value="2" style="max-width:90px"><button class="sbtn" id="ld-make" type="button">Create for all parishes</button></div>
+      <h3 style="margin-top:0">Youth Leader cards (blue, per parish)</h3>
+      <p class="small muted">Each card is printed with the parish name. There are <b id="ld-pc">…</b> active parishes in the system.</p>
+
+      <!-- per-parish -->
+      <div class="row" style="margin-top:8px">
+        <select id="ld-parish"><option value="">Select parish…</option></select>
+        <input id="ld-per2" type="number" min="1" max="10" value="2" style="max-width:90px">
+        <button class="sbtn" id="ld-make-one" type="button">Create for this parish</button>
+      </div>
+      <div id="ld-one-out"></div>
+
+      <!-- all -->
+      <div class="row" style="margin-top:12px;border-top:1px dashed var(--line);padding-top:10px">
+        <label class="small" style="flex:none">All parishes — cards per parish</label>
+        <input id="ld-per" type="number" min="1" max="10" value="2" style="max-width:90px">
+        <button class="sbtn" id="ld-make" type="button">Create for ALL parishes</button>
+      </div>
       <div id="ld-out"></div>
     </div>
+
     <div class="card" style="margin-top:12px">
       <h3 style="margin-top:0">Reprint blank cards</h3>
       <div class="row"><select id="r-cat"><option>Participant</option><option>Youth Leader</option><option>Organizing Team</option><option>Clergy</option></select><button class="sbtn" id="r-load" type="button">Load blank cards</button></div>
       <div id="r-out"></div>
     </div>
+
     <div class="card" style="margin-top:12px">
       <h3 style="margin-top:0">Printing tips</h3>
       <ul class="small" style="line-height:1.7;padding-left:18px;margin:0">
         <li>A4, scale 100%, margins none, “Background graphics” on. Print one test page first.</li>
         <li>Double-sided: choose “flip on long edge”. Each card is 4 per sheet, front then back.</li>
         <li>Use thick paper (200 gsm+), cut on the dashed lines, laminate, punch the slot, add a lanyard.</li>
+        <li>Blank cards have empty NAME / PARISH boxes — write the name clearly by hand after linking.</li>
       </ul>
     </div>
   </div>
@@ -242,17 +259,17 @@ function barcode(code) {
   } catch (e) { return ""; }
 }
 
-/* NYC-style top header: circular DYC logo | diocese text | circular Youth Apostolate logo */
+/* NYC-style top header */
 var HEAD = '<div class="chd">'
   + '<div class="lbadge"><img src="' + DYC_SRC + '" alt="DYC" onerror="this.style.display=\'none\'"></div>'
   + '<div class="htxt"><span>Hoima Catholic Diocese</span><b>Diocesan Youth Conference 2027</b><small>Diocesan Youth Apostolate</small></div>'
   + '<div class="lbadge"><img src="' + YOUTH_SRC + '" alt="Youth" onerror="this.style.display=\'none\'"></div>'
   + '</div>';
-var HEAD1 = HEAD;
 
 function front(c, cat) {
   var k = CATS[cat], title = k.label, tsz = title.length > 14 ? "12pt" : "15pt";
-  var boxes = '<div class="nm">NAME</div>' + (k.f2 ? '<div class="nm nm2">' + k.f2 + "</div>" : "");
+  /* Empty boxes — space for handwriting (no "NAME"/"PARISH" printed) */
+  var boxes = '<div class="nm"></div>' + (k.f2 ? '<div class="nm nm2"></div>' : "");
   var lbl = c.label ? '<div class="lbl">' + E(String(c.label).toUpperCase()) + "</div>" : "";
   return '<div class="cd" style="--c:' + k.color + ';--t:' + k.tc + ';--th:' + (k.th || '#fff') + '"><div class="hole"></div>' + HEAD
     + '<div class="pat"></div><div class="panel" style="margin-top:0"><div class="box"><div class="cat" style="font-size:' + tsz + '">' + E(title) + "</div>" + lbl + boxes
@@ -263,7 +280,7 @@ function front(c, cat) {
 function back(c) {
   var cts = (HDYC.contacts || []).slice(0, 4);
   var portal = qrURL(location.origin + "/signin.html", true);
-  return '<div class="cd bk" style="--c:#0b1f3a"><div class="hole"></div>' + HEAD1
+  return '<div class="cd bk" style="--c:#0b1f3a"><div class="hole"></div>' + HEAD
     + '<div class="bt">PASS GUIDELINES</div><div class="gold"></div>'
     + '<div class="gl">GUIDELINES</div><ul>'
     + '<li>This pass is personal: it admits the person named on the front and nobody else.</li>'
@@ -325,21 +342,44 @@ $("g-make").onclick = async function () {
   $("g-csv").onclick = function () { downloadCodes(LAST.cards, LAST.cat, LAST.batch); };
 };
 
-// ---------- leader cards (one set per parish) ----------
+// ---------- leader cards (active parishes; per parish + all) ----------
 (async function () {
-  var r = await HDYC.sb.from("parishes").select("name", { count: "exact", head: true });
-  $("ld-pc").textContent = r.count == null ? "?" : r.count;
+  var r = await HDYC.sb.from("parishes").select("name").eq("active", true).order("name");
+  if (r.error || !r.data) { $("ld-pc").textContent = "?"; return; }
+  $("ld-pc").textContent = r.data.length;
+  $("ld-parish").innerHTML = '<option value="">Select parish…</option>'
+    + r.data.map(function (p) { return '<option value="' + HDYC.esc(p.name) + '">' + HDYC.esc(p.name) + "</option>"; }).join("");
 })();
+
 var LASTL = null;
+
+$("ld-make-one").onclick = async function () {
+  var parish = $("ld-parish").value;
+  var per = parseInt($("ld-per2").value, 10);
+  if (!parish) return msg("ld-one-out", '<div class="warnbox">Pick a parish first.</div>');
+  if (!(per >= 1 && per <= 10)) return msg("ld-one-out", '<div class="warnbox">Enter 1 to 10 cards.</div>');
+  if (!confirm("Create " + per + " Youth Leader card(s) for " + parish + "?")) return;
+  this.disabled = true; msg("ld-one-out", '<p class="small muted">Creating…</p>');
+  var r = await HDYC.sb.rpc("create_leader_cards_for_parish", { p_parish: parish, p_per_parish: per });
+  this.disabled = false;
+  if (r.error || !r.data || !r.data.ok) return msg("ld-one-out", '<div class="warnbox">Could not create: ' + E((r.error && r.error.message) || (r.data && r.data.error) || "unknown error") + "</div>");
+  if (!r.data.made) return msg("ld-one-out", '<div class="okbox">' + E(parish) + " already has " + per + " leader card(s). Nothing new was made.</div>");
+  LASTL = r.data.cards;
+  msg("ld-one-out", '<div class="okbox">✔ <b>' + r.data.made + "</b> leader cards created for <b>" + E(parish) + "</b> (batch " + E(r.data.batch) + ").</div>"
+    + '<div class="btn-row" style="justify-content:flex-start;margin-top:10px"><button class="btn btn-navy" id="ld-one-print" type="button">🖨️ Print now</button></div>'
+    + preview(LASTL, "Youth Leader"));
+  $("ld-one-print").onclick = function () { printCards(LASTL, "Youth Leader"); };
+};
+
 $("ld-make").onclick = async function () {
   var per = parseInt($("ld-per").value, 10);
   if (!(per >= 1 && per <= 10)) return msg("ld-out", '<div class="warnbox">Enter a number from 1 to 10.</div>');
-  if (!confirm("Create " + per + " Youth Leader card(s) for EVERY parish (" + $("ld-pc").textContent + " parishes)?")) return;
+  if (!confirm("Create " + per + " Youth Leader card(s) for EVERY active parish (" + $("ld-pc").textContent + " parishes)?")) return;
   this.disabled = true; msg("ld-out", '<p class="small muted">Creating…</p>');
   var r = await HDYC.sb.rpc("create_leader_cards", { p_per_parish: per });
   this.disabled = false;
   if (r.error || !r.data || !r.data.ok) return msg("ld-out", '<div class="warnbox">Could not create: ' + E((r.error && r.error.message) || "unknown error") + "</div>");
-  if (!r.data.made) return msg("ld-out", '<div class="okbox">Every parish already has ' + per + " leader card(s). Nothing new was made.</div>");
+  if (!r.data.made) return msg("ld-out", '<div class="okbox">Every active parish already has ' + per + " leader card(s). Nothing new was made.</div>");
   LASTL = r.data.cards;
   msg("ld-out", '<div class="okbox">✔ <b>' + r.data.made + "</b> leader cards created (batch " + E(r.data.batch) + "). That is " + Math.ceil(r.data.made / 4) + " sheets, double-sided, in parish order.</div>"
     + '<div class="btn-row" style="justify-content:flex-start;margin-top:10px"><button class="btn btn-navy" id="ld-print" type="button">🖨️ Print now</button></div>' + preview(LASTL, "Youth Leader"));
