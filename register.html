@@ -31,7 +31,6 @@
 <div id="ind" class="card">
 <div class="stepper" id="i-stepper"><div>1. You</div><div>2. Contacts</div><div>3. Church</div><div>4. Extras</div><div>5. Confirm</div></div>
 
-<!-- STEP 1 -->
 <div class="st-i" data-s="1">
 <div class="field"><label>Full Name <span class="req">*</span></label><input id="i-name" placeholder="First and surname"></div>
 <div class="field"><label>Phone <span class="req">*</span></label><input id="i-phone" type="tel" placeholder="07XXXXXXXX"><div class="hint">Needed to open your portal</div></div>
@@ -39,41 +38,29 @@
 <div class="field"><label>Age <span class="req">*</span></label><input id="i-age" type="number" min="10" max="40"></div>
 </div>
 
-<!-- STEP 2 -->
 <div class="st-i hidden" data-s="2">
 <div class="field"><label>Email (optional)</label><input id="i-email" type="email"></div>
 <div class="field"><label>Occupation <span class="req">*</span></label><input id="i-occ" placeholder="Student, farmer…"></div>
-
 <div class="field"><label>Professional field <span class="req">*</span></label>
   <select id="i-occ-cat">
     <option value="">Select…</option>
-    <option>Student</option>
-    <option>Teacher / Educator</option>
-    <option>Healthcare</option>
-    <option>Engineering / IT</option>
-    <option>Business / Trader</option>
-    <option>Civil Servant</option>
-    <option>Farmer / Agriculturist</option>
-    <option>Catechist / Church Worker</option>
-    <option>Driver / Transport</option>
-    <option>Casual / Daily Worker</option>
-    <option>Seeking Employment</option>
-    <option>Other</option>
+    <option>Student</option><option>Teacher / Educator</option><option>Healthcare</option>
+    <option>Engineering / IT</option><option>Business / Trader</option><option>Civil Servant</option>
+    <option>Farmer / Agriculturist</option><option>Catechist / Church Worker</option>
+    <option>Driver / Transport</option><option>Casual / Daily Worker</option>
+    <option>Seeking Employment</option><option>Other</option>
   </select>
 </div>
 <div class="field"><label>Employer or school (optional)</label><input id="i-emp" placeholder="Name of school, company or business"></div>
 <div class="field"><label>Skills (optional)</label><input id="i-skills" placeholder="e.g. coding, design, music, first aid, sign language"><div class="hint">Separate with commas.</div></div>
 <div class="field"><label>Willing to mentor younger youth?</label><select id="i-mentor"><option>No</option><option>Yes</option></select></div>
-
 <div class="field"><label>Emergency Contact Name <span class="req">*</span></label><input id="i-ename"></div>
 <div class="field"><label>Relationship <span class="req">*</span></label><input id="i-erel" placeholder="Parent, sibling"></div>
 <div class="field"><label>Emergency Phone <span class="req">*</span></label><input id="i-ephone" type="tel"></div>
 </div>
 
-<!-- STEP 3 (CHURCH & ROLE) -->
 <div class="st-i hidden" data-s="3">
 <div class="field"><label>Parish <span class="req">*</span></label><select id="i-parish"><option value="">Loading…</option></select></div>
-
 <div class="field">
   <label>I am registering as <span class="req">*</span></label>
   <select id="i-role">
@@ -83,7 +70,6 @@
     <option value="Clergy">Clergy / Priest</option>
   </select>
 </div>
-
 <div class="field"><label>Accommodation <span class="req">*</span></label><select id="i-acc"><option value="">Select</option><option>Sleep at the venue</option><option>Commute from home</option><option>Not sure yet</option></select></div>
 <div class="field"><label>Coming with <span class="req">*</span></label><select id="i-with"><option value="">Select</option><option>Alone</option><option>With my parish</option><option>Not sure</option></select></div>
 <div class="field"><label>Are you a youth leader?</label><select id="i-yl"><option>No</option><option>Yes</option></select></div>
@@ -92,7 +78,6 @@
 <div class="field"><label>Special Needs (optional)</label><textarea id="i-needs" rows="2"></textarea></div>
 </div>
 
-<!-- STEP 4 (EXTRAS) -->
 <div class="st-i hidden" data-s="4">
 <label style="font-weight:600">What are you looking forward to? (optional)</label><div class="cbg" id="i-int"></div>
 <div class="field"><label>Would you like to volunteer?</label><select id="i-vol"><option>No</option><option>Yes</option></select></div>
@@ -101,7 +86,6 @@
 <div class="field"><label>How did you hear about us? (optional)</label><select id="i-heard"><option value="">Select…</option><option>Church announcement</option><option>Youth group / parish</option><option>WhatsApp / social media</option><option>Friend / family</option><option>Radio</option><option>School</option><option>Other</option></select></div>
 </div>
 
-<!-- STEP 5 (CONFIRM) -->
 <div class="st-i hidden" data-s="5">
 <div class="field"><label>How will you pay? <span class="req">*</span></label><select id="i-pay"><option value="">Select</option><option>Through my parish</option><option>At the conference</option></select></div>
 <h3>Review</h3>
@@ -129,13 +113,31 @@
 </div>
 
 <div class="st-g hidden" data-s="2">
-<div class="box"><h3>Add Member</h3>
+<div class="box"><h3>➕ Add one member</h3>
 <div class="field"><label>Name <span class="req">*</span></label><input id="m-name"></div>
 <div class="field"><label>Gender <span class="req">*</span></label><select id="m-gender"><option value="">Select</option><option>Male</option><option>Female</option></select></div>
 <div class="field"><label>Age <span class="req">*</span></label><input id="m-age" type="number" min="10" max="40"></div>
 <div class="field"><label>Phone (optional)</label><input id="m-phone" type="tel"></div>
 <button class="btn btn-navy btn-block" type="button" id="m-add">Add Member</button></div>
-<p><b id="m-count">0</b> member(s) added</p>
+
+<div class="box" style="border-style:solid;border-color:var(--gold);background:#fffbe6">
+  <h3 style="margin-top:0">📋 Paste a whole list (fastest)</h3>
+  <p class="small muted" style="margin-bottom:8px">One person per line: <b>Name, Gender, Age, Phone</b> (phone optional). Paste from WhatsApp, Excel or Google Sheets — comma or tab separated. A header row is skipped automatically. Optional 5th column = <b>Role</b>: <code>Participant</code> · <code>Leader</code> · <code>Organizer</code> · <code>Clergy</code> (defaults to Participant).</p>
+  <div class="field">
+    <textarea id="m-bulk" rows="7" placeholder="John Doe, Male, 22, 0772000000
+Jane Roe, F, 35, 0771000000
+Peter Okello, M, 28, 0773000000, Leader
+Grace Namono, Female, 19"></textarea>
+  </div>
+  <div class="btn-row" style="justify-content:flex-start">
+    <button class="btn btn-gold" id="m-parse" type="button">➕ Add all from list</button>
+    <button class="btn btn-ghost dark" id="m-clear-bulk" type="button">Clear paste box</button>
+    <a class="btn btn-ghost dark" id="m-tpl" href="#">⬇ Empty template (CSV)</a>
+  </div>
+  <div id="m-bulk-msg" class="small" style="margin-top:10px"></div>
+</div>
+
+<p style="margin-top:14px"><b id="m-count">0</b> member(s) added</p>
 <div id="m-list"></div>
 </div>
 
@@ -188,7 +190,7 @@ $("tab-ind").onclick = function(){setTab("ind");};
 $("tab-grp").onclick = function(){setTab("grp");};
 if (location.hash === "#group") setTab("grp");
 
-  /* Parishes — active only, grouped by vicariate, no deanery headers (final 60) */
+  /* Parishes — active only */
   HDYC.sb.from("parishes").select("name,vicariate").eq("active", true).order("name").then(function(r){
     if (r.error || !r.data) return;
     var g = {};
@@ -225,18 +227,11 @@ function iShow(){
 
 function iSummary(){
   var rows = [
-    ["Name",v("i-name")],
-    ["Phone",v("i-phone")],
-    ["Gender / Age",v("i-gender")+", "+v("i-age")],
-    ["Role",v("i-role")],
-    ["Occupation",v("i-occ") + (v("i-occ-cat") ? " · " + v("i-occ-cat") : "")],
-    ["Employer / school",v("i-emp")],
-    ["Skills",v("i-skills")],
-    ["Mentor",v("i-mentor")],
+    ["Name",v("i-name")],["Phone",v("i-phone")],["Gender / Age",v("i-gender")+", "+v("i-age")],
+    ["Role",v("i-role")],["Occupation",v("i-occ") + (v("i-occ-cat") ? " · " + v("i-occ-cat") : "")],
+    ["Employer / school",v("i-emp")],["Skills",v("i-skills")],["Mentor",v("i-mentor")],
     ["Emergency",v("i-ename")+" ("+v("i-erel")+") "+v("i-ephone")],
-    ["Parish",v("i-parish")],
-    ["Accommodation",v("i-acc")],
-    ["Fee",HDYC.fmtUGX(FEE)]
+    ["Parish",v("i-parish")],["Accommodation",v("i-acc")],["Fee",HDYC.fmtUGX(FEE)]
   ];
   $("i-sum").innerHTML = rows.filter(function(r){ return r[1]; }).map(function(r){ return "<dt>" + r[0] + "</dt><dd>" + HDYC.esc(r[1]) + "</dd>"; }).join("");
 }
@@ -277,61 +272,39 @@ $("i-next").onclick = async function(){
 
   try {
     var r = await HDYC.sb.rpc("register_individual", { p: {
-      full_name: v("i-name"),
-      phone: v("i-phone"),
-      gender: v("i-gender"),
-      age: a,
-      email: nn(v("i-email")),
-      occupation: v("i-occ"),
-      emergency_name: v("i-ename"),
-      emergency_relation: v("i-erel"),
-      emergency_phone: v("i-ephone"),
-      parish: v("i-parish"),
-      accommodation: v("i-acc"),
-      coming_with: v("i-with"),
+      full_name: v("i-name"), phone: v("i-phone"), gender: v("i-gender"), age: a,
+      email: nn(v("i-email")), occupation: v("i-occ"),
+      emergency_name: v("i-ename"), emergency_relation: v("i-erel"), emergency_phone: v("i-ephone"),
+      parish: v("i-parish"), accommodation: v("i-acc"), coming_with: v("i-with"),
       is_youth_leader: v("i-yl") === "Yes",
-      leader_name: nn(v("i-lname")),
-      leader_contact: nn(v("i-lphone")),
-      special_needs: nn(v("i-needs")),
-      interests: nn(checked("i-int")),
+      leader_name: nn(v("i-lname")), leader_contact: nn(v("i-lphone")),
+      special_needs: nn(v("i-needs")), interests: nn(checked("i-int")),
       volunteer_interest: v("i-vol") === "Yes" ? "Yes" : null,
       volunteer_areas: v("i-vol") === "Yes" ? nn(checked("i-areas")) : null,
-      prayer_request: nn(v("i-prayer")),
-      heard_from: nn(v("i-heard")),
-      payment_method: v("i-pay"),
-      consent: true,
-      role: v("i-role")
+      prayer_request: nn(v("i-prayer")), heard_from: nn(v("i-heard")),
+      payment_method: v("i-pay"), consent: true, role: v("i-role")
     }});
-
     if (r.error) throw r.error;
 
-    /* ---- Show the REAL code (trigger may have renumbered by role: L/O/C/G) ---- */
+    /* Real reg code (trigger may have changed prefix by role) */
     try {
       var lk = await HDYC.sb.rpc("lookup_reg_by_phone", { p_phone: v("i-phone") });
-      if (lk.data && typeof lk.data === "string" && /^HDYC27-[A-Z]+-\d+$/.test(lk.data)) {
-        r.data.reg_number = lk.data;
-      }
-    } catch (e) { /* keep the RPC value as fallback */ }
+      if (lk.data && typeof lk.data === "string" && /^HDYC27-[A-Z]+-\d+$/.test(lk.data)) r.data.reg_number = lk.data;
+    } catch (e) {}
 
-    /* ---- Save profession fields (separate safe call) ---- */
     try {
       await HDYC.sb.rpc("register_set_profession", {
-        p_reg: r.data.reg_number,
-        p_phone: v("i-phone"),
+        p_reg: r.data.reg_number, p_phone: v("i-phone"),
         p_occupation_category: v("i-occ-cat"),
-        p_employer_or_school: nn(v("i-emp")) || "",
-        p_skills: nn(v("i-skills")) || "",
+        p_employer_or_school: nn(v("i-emp")) || "", p_skills: nn(v("i-skills")) || "",
         p_willing_to_mentor: v("i-mentor") === "Yes"
       });
     } catch (pe) { console.warn("profession save:", pe); }
 
     try { sessionStorage.setItem("hdyc_phone", v("i-phone")); } catch(x){}
 
-    $("ind").classList.add("hidden");
-    $("tabs").classList.add("hidden");
-
-    var box = $("ind-done");
-    box.classList.remove("hidden");
+    $("ind").classList.add("hidden"); $("tabs").classList.add("hidden");
+    var box = $("ind-done"); box.classList.remove("hidden");
     box.innerHTML = '<h2 class="center">✅ Registration Complete!</h2><p class="center">Registration number:</p>'
       + '<div class="refbox">' + HDYC.esc(r.data.reg_number) + '</div>'
       + '<p class="center" style="margin-top:14px">Fee: <b>' + HDYC.fmtUGX(r.data.fee) + '</b></p>'
@@ -343,22 +316,16 @@ $("i-next").onclick = async function(){
       try {
         Promise.resolve(HDYC.sms("registered", r.data.reg_number, v("i-phone"))).then(function (j) {
           if (j && j.ok && !j.skipped) {
-            var n = document.createElement("div");
-            n.className = "alert ok";
-            n.textContent = "📱 A confirmation SMS has been sent to your phone.";
-            box.appendChild(n);
+            var n = document.createElement("div"); n.className = "alert ok";
+            n.textContent = "📱 A confirmation SMS has been sent to your phone."; box.appendChild(n);
           }
         }).catch(function(){});
       } catch (e) {}
     }
     window.scrollTo({top:0,behavior:"smooth"});
 
-  } catch(e) {
-    msg(e.message || "Registration failed.");
-  }
-
-  btn.disabled = false;
-  btn.textContent = "Submit Registration";
+  } catch(e) { msg(e.message || "Registration failed."); }
+  btn.disabled = false; btn.textContent = "Submit Registration";
 };
 iShow();
 
@@ -378,7 +345,8 @@ function gShow(){
 function renderMembers(){
   $("m-count").textContent = members.length;
   $("m-list").innerHTML = members.map(function(m, i){
-    return '<div class="mrow"><div><b>' + HDYC.esc(m.full_name) + '</b><div class="small muted">' + HDYC.esc(m.gender + " · " + m.age + (m.phone ? " · " + m.phone : "")) + '</div></div><button type="button" data-i="' + i + '">✕</button></div>';
+    var roleTag = m.role && m.role !== "Youth Participant" ? ' <span class="badge" style="background:#e6eefb;color:var(--navy-2)">' + HDYC.esc(m.role) + "</span>" : "";
+    return '<div class="mrow"><div><b>' + HDYC.esc(m.full_name) + "</b>" + roleTag + '<div class="small muted">' + HDYC.esc(m.gender + " · " + m.age + (m.phone ? " · " + m.phone : "")) + '</div></div><button type="button" data-i="' + i + '">✕</button></div>';
   }).join("");
   $("m-list").querySelectorAll("button[data-i]").forEach(function(b){
     b.onclick = function(){ members.splice(+b.dataset.i, 1); renderMembers(); };
@@ -395,6 +363,110 @@ $("m-add").onclick = function(){
   members.push({ full_name: v("m-name"), gender: v("m-gender"), age: a, phone: nn(v("m-phone")), role: "Youth Participant" });
   ["m-name","m-age","m-phone"].forEach(function(id){ $(id).value = ""; });
   renderMembers(); HDYC.toast("Member added", "ok");
+};
+
+/* ---- Bulk paste parser ---- */
+function parseCSVLine(line) {
+  var out = [], cur = "", inQ = false, i, ch;
+  for (i = 0; i < line.length; i++) {
+    ch = line[i];
+    if (inQ) {
+      if (ch === '"' && line[i+1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') inQ = false;
+      else cur += ch;
+    } else {
+      if (ch === '"') inQ = true;
+      else if (ch === ',') { out.push(cur); cur = ""; }
+      else cur += ch;
+    }
+  }
+  out.push(cur);
+  return out;
+}
+
+var ROLE_MAP = {
+  'participant': 'Youth Participant', 'youth': 'Youth Participant', 'youth participant': 'Youth Participant',
+  'leader': 'Parish Leader', 'parish leader': 'Parish Leader', 'youth leader': 'Parish Leader',
+  'coordinator': 'Parish Leader', 'parish coordinator': 'Parish Leader',
+  'organizer': 'Organizing Team', 'organizing': 'Organizing Team', 'organizing team': 'Organizing Team', 'official': 'Organizing Team',
+  'clergy': 'Clergy', 'priest': 'Clergy', 'chaplain': 'Clergy'
+};
+
+function parseBulkList(raw) {
+  var lines = String(raw || '').split(/\r?\n/).filter(function(l){ return l.trim(); });
+  var added = [], skipped = 0, errors = [];
+  var startIdx = 0;
+  if (lines.length && /^(name|full.?name|jina)\b/i.test(lines[0].trim())) startIdx = 1;
+
+  for (var idx = startIdx; idx < lines.length; idx++) {
+    var line = lines[idx];
+    var parts;
+    if (line.indexOf('\t') > -1) parts = line.split('\t');
+    else if (line.indexOf(',') > -1) parts = parseCSVLine(line);
+    else { skipped++; if (errors.length < 5) errors.push('Line ' + (idx+1) + ': needs commas or tabs'); continue; }
+    parts = parts.map(function(p){ return String(p == null ? '' : p).trim(); });
+
+    var name = parts[0];
+    if (!name || name.length < 2) { skipped++; if (errors.length < 5) errors.push('Line ' + (idx+1) + ': missing name'); continue; }
+
+    var genderRaw = String(parts[1] || '').trim();
+    var gender = '';
+    if (/^m(ale)?$/i.test(genderRaw)) gender = 'Male';
+    else if (/^f(emale)?$/i.test(genderRaw)) gender = 'Female';
+    if (!gender) { skipped++; if (errors.length < 5) errors.push('Line ' + (idx+1) + ': gender must be M/F/Male/Female'); continue; }
+
+    var age = parseInt(parts[2], 10);
+    if (!(age >= 10 && age <= 40)) { skipped++; if (errors.length < 5) errors.push('Line ' + (idx+1) + ': age must be 10–40'); continue; }
+
+    var phoneRaw = String(parts[3] || '').trim();
+    var phone = null;
+    if (phoneRaw) {
+      if (digits(phoneRaw).length < 9) { skipped++; if (errors.length < 5) errors.push('Line ' + (idx+1) + ': phone invalid "' + phoneRaw + '"'); continue; }
+      phone = phoneRaw;
+    }
+
+    var roleRaw = String(parts[4] || '').trim().toLowerCase();
+    var role = ROLE_MAP[roleRaw] || 'Youth Participant';
+
+    added.push({ full_name: name, gender: gender, age: age, phone: phone, role: role });
+  }
+  return { added: added, skipped: skipped, errors: errors };
+}
+
+$("m-parse").onclick = function(){
+  msg("");
+  var raw = $("m-bulk").value.trim();
+  if (!raw) { $("m-bulk-msg").innerHTML = '<span style="color:var(--bad)">Paste a list first (Name, Gender, Age, Phone).</span>'; return; }
+
+  var parsed = parseBulkList(raw);
+  if (!parsed.added.length) {
+    $("m-bulk-msg").innerHTML = '<span style="color:var(--bad)">No valid rows.</span>'
+      + (parsed.errors.length ? '<br><span class="muted">' + HDYC.esc(parsed.errors.join(' · ')) + '</span>' : '');
+    return;
+  }
+  parsed.added.forEach(function(m){ members.push(m); });
+  renderMembers();
+  $("m-bulk").value = "";
+
+  var html = '<span style="color:var(--ok)">✅ Added ' + parsed.added.length + ' member' + (parsed.added.length === 1 ? '' : 's') + '.</span>';
+  if (parsed.skipped) html += ' <span style="color:var(--warn)">· ' + parsed.skipped + ' skipped</span>';
+  if (parsed.errors.length) html += '<br><span class="muted" style="font-size:.78rem">' + HDYC.esc(parsed.errors.join(' · ')) + '</span>';
+  $("m-bulk-msg").innerHTML = html;
+  HDYC.toast("Added " + parsed.added.length + " members", "ok");
+};
+
+$("m-clear-bulk").onclick = function(){ $("m-bulk").value = ""; $("m-bulk-msg").textContent = ""; };
+
+$("m-tpl").onclick = function(e){
+  e.preventDefault();
+  var tpl = "Name,Gender,Age,Phone,Role\n" +
+            "John Doe,Male,22,0772000000,Participant\n" +
+            "Jane Roe,F,35,0771000000,Leader\n" +
+            "Peter Okello,M,28,0773000000,Participant\n";
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + tpl], { type: "text/csv;charset=utf-8" }));
+  a.download = "hdyc-parish-list-template.csv";
+  document.body.appendChild(a); a.click(); a.remove();
 };
 
 function gReview(){
@@ -416,7 +488,7 @@ $("g-next").onclick = async function(){
     if ($("g-lead").checked && !v("g-lgender")) return msg("Leader gender required.");
     if (!v("g-pay")) return msg("Payment method required.");
   }
-  if (gStep === 2 && !members.length && !$("g-lead").checked) return msg("Add at least one member.");
+  if (gStep === 2 && !members.length && !$("g-lead").checked) return msg("Add at least one member (or use Paste list).");
   if (gStep < 3) { gStep++; return gShow(); }
   if (!v("g-acc")) return msg("Accommodation required.");
   if (!v("g-u18")) return msg("Under 18 status required.");
@@ -439,7 +511,7 @@ $("g-next").onclick = async function(){
     });
     if (r.error) throw r.error;
 
-    /* ---- Verify member codes ---- */
+    /* Verify member codes (trigger may renumber) */
     try {
       if (r.data && Array.isArray(r.data.members)) {
         for (var i = 0; i < r.data.members.length; i++) {
@@ -476,9 +548,7 @@ $("g-next").onclick = async function(){
       + '</div>';
     window.scrollTo({top:0,behavior:"smooth"});
 
-  } catch(e) {
-    msg(e.message || "Failed.");
-  }
+  } catch(e) { msg(e.message || "Failed."); }
 
   btn.disabled = false;
   btn.textContent = "Submit Group";
