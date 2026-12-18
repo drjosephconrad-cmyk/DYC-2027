@@ -22,7 +22,7 @@
 .warnbox{background:#fff7de;border:1px solid #f1d58b;color:#7a5c00;border-radius:10px;padding:10px;margin-top:8px;font-size:.9rem}
 table.t{width:100%;border-collapse:collapse;font-size:.88rem}table.t th,table.t td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:center}table.t th:first-child,table.t td:first-child{text-align:left}
 
-/* ===== printable cards (canonical) ===== */
+/* ===== printable cards ===== */
 #sheet{display:none}
 .pg{display:grid;grid-template-columns:96mm 96mm;grid-auto-rows:130mm;gap:4mm;justify-content:center;align-content:center;width:210mm;height:297mm;box-sizing:border-box;padding:8mm 0;page-break-after:always}
 .pg:last-child{page-break-after:auto}
@@ -30,8 +30,6 @@ table.t{width:100%;border-collapse:collapse;font-size:.88rem}table.t th,table.t 
 .cd{width:96mm;height:130mm;box-sizing:border-box;border:.25mm dashed #888;position:relative;overflow:hidden;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#111;text-align:center}
 .cd.empty{border:0}
 .cd .hole{position:absolute;top:2.5mm;left:50%;width:9mm;height:3mm;margin-left:-4.5mm;border:.3mm solid #999;border-radius:2mm}
-
-/* card header: logos + diocese text (renamed from .hd so site.js cannot hide it) */
 .cd .chd{display:flex;align-items:center;justify-content:center;gap:2.5mm;padding:7mm 3mm 2mm;background:#fff;color:#111;border:0;position:static;text-align:center}
 .cd .chd .lbadge{width:13mm;height:13mm;border-radius:50%;border:.5mm solid #c9a227;background:#fff;padding:1mm;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}
 .cd .chd .lbadge img{width:100%;height:100%;object-fit:contain;border-radius:50%;display:block}
@@ -39,7 +37,6 @@ table.t{width:100%;border-collapse:collapse;font-size:.88rem}table.t th,table.t 
 .cd .chd .htxt span{display:block}
 .cd .chd .htxt b{display:block;color:#c0392b;font-size:7.4pt}
 .cd .chd .htxt small{display:block;font-size:5.4pt;color:#555;font-weight:600;letter-spacing:.3mm;margin-top:.4mm}
-
 .cd .panel{background:var(--c);padding:2.5mm 6mm 2.5mm;margin-top:1mm}
 .cd .box{background:#fff;border-radius:4.5mm;padding:2mm 2.5mm 1.8mm}
 .cd .cat{font-family:Georgia,serif;font-size:16pt;font-weight:800;color:var(--t,var(--c));display:inline-block;padding-bottom:.8mm;border-bottom:.6mm solid #c9a227;margin-bottom:1.6mm}
@@ -75,6 +72,17 @@ table.t{width:100%;border-collapse:collapse;font-size:.88rem}table.t th,table.t 
 .cd.bk .lf{position:absolute;left:6mm;right:6mm;bottom:4mm;background:#111;color:#fff;font-size:6pt;padding:2mm;text-align:center;line-height:1.35}
 .cd.bk .lf b{font-size:6.6pt}
 
+/* ===== batch detail modal ===== */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
+.mbox{background:#fff;border-radius:14px;padding:22px;max-width:720px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+.bcell{padding:7px 3px;border-radius:6px;text-align:center;font-size:.72rem;font-weight:700;font-family:"Courier New",monospace;cursor:default}
+.bcell.bg-active{background:#dff5e8;color:#1f8f4e;border:1px solid #b5e0c6}
+.bcell.bg-blank{background:#fff0d6;color:#8a5a00;border:1px solid #f1d58b}
+.bcell.bg-void{background:#fde3e0;color:#8a1c12;border:1px solid #f5b5ae;text-decoration:line-through}
+.bcell.next{outline:2px solid #c9a227;outline-offset:1px;box-shadow:0 0 0 3px rgba(201,162,39,.25)}
+.bm-summary{margin:10px 0;line-height:1.7}
+.bm-summary b{font-family:"Courier New",monospace}
+
 @media print{
   @page{size:A4;margin:0}
   body.printing>*:not(#sheet){display:none!important}
@@ -83,6 +91,18 @@ table.t{width:100%;border-collapse:collapse;font-size:.88rem}table.t th,table.t 
   body.printing #sheet .cd .chd{display:flex!important;position:static!important;background:#fff!important;color:#111!important;border:0!important}
   body.printing #sheet .cd .cft{display:block!important;position:static!important;background:transparent!important;color:#444!important;padding:0!important;border:0!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+  /* batch slip print */
+  @page{size:A4;margin:12mm}
+  body.print-batch>*:not(#batchModal){display:none!important}
+  body.print-batch #batchModal{display:flex!important;position:static;background:#fff;padding:0}
+  body.print-batch #batchModal .mbox{box-shadow:none;border:1px solid #999;max-height:none;max-width:100%;padding:16px}
+  body.print-batch .noprint{display:none!important}
+  body.print-batch .bcell{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.print-batch .bcell.bg-active{background:#dff5e8!important;border-color:#b5e0c6!important}
+  body.print-batch .bcell.bg-blank{background:#fff0d6!important;border-color:#f1d58b!important}
+  body.print-batch .bcell.bg-void{background:#fde3e0!important;text-decoration:line-through}
+  body.print-batch .bcell.next{outline:2px solid #000!important}
 }
 </style>
 </head>
@@ -137,7 +157,6 @@ table.t{width:100%;border-collapse:collapse;font-size:.88rem}table.t th,table.t 
       <h3 style="margin-top:0">Youth Leader cards (blue, per parish)</h3>
       <p class="small muted">Each card is printed with the parish name. There are <b id="ld-pc">…</b> active parishes in the system.</p>
 
-      <!-- per-parish -->
       <div class="row" style="margin-top:8px">
         <select id="ld-parish"><option value="">Select parish…</option></select>
         <input id="ld-per2" type="number" min="1" max="10" value="2" style="max-width:90px">
@@ -145,7 +164,6 @@ table.t{width:100%;border-collapse:collapse;font-size:.88rem}table.t th,table.t 
       </div>
       <div id="ld-one-out"></div>
 
-      <!-- all -->
       <div class="row" style="margin-top:12px;border-top:1px dashed var(--line);padding-top:10px">
         <label class="small" style="flex:none">All parishes — cards per parish</label>
         <input id="ld-per" type="number" min="1" max="10" value="2" style="max-width:90px">
@@ -167,6 +185,7 @@ table.t{width:100%;border-collapse:collapse;font-size:.88rem}table.t th,table.t 
         <li>Double-sided: choose “flip on long edge”. Each card is 4 per sheet, front then back.</li>
         <li>Use thick paper (200 gsm+), cut on the dashed lines, laminate, punch the slot, add a lanyard.</li>
         <li>Blank cards have empty NAME / PARISH boxes — write the name clearly by hand after linking.</li>
+        <li><b>Tip:</b> after generating a batch, click <b>📦 Stock → 🔎 View</b> and <b>🖨️ Print batch slip</b> — put the slip in the bag with the printed stack, so the desk knows which run this is and which numbers are next.</li>
       </ul>
     </div>
   </div>
@@ -176,6 +195,22 @@ table.t{width:100%;border-collapse:collapse;font-size:.88rem}table.t th,table.t 
 </div></main>
 <footer id="site-footer"></footer>
 <div id="sheet"></div>
+
+<!-- BATCH DETAIL MODAL -->
+<div class="modal hidden" id="batchModal"><div class="mbox">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+    <div>
+      <h3 id="bm-title" style="margin:0 0 4px">Batch</h3>
+      <div class="small muted" id="bm-range"></div>
+    </div>
+    <button class="sbtn noprint" onclick="document.getElementById('batchModal').classList.add('hidden')" type="button">Close</button>
+  </div>
+  <div id="bm-sum" style="margin-top:10px"></div>
+  <div id="bm-summary" class="bm-summary"></div>
+  <div id="bm-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:5px;margin-top:10px"></div>
+  <div id="bm-next" style="margin-top:12px"></div>
+  <div id="bm-actions" class="noprint" style="margin-top:12px"></div>
+</div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -259,7 +294,6 @@ function barcode(code) {
   } catch (e) { return ""; }
 }
 
-/* NYC-style top header */
 var HEAD = '<div class="chd">'
   + '<div class="lbadge"><img src="' + DYC_SRC + '" alt="DYC" onerror="this.style.display=\'none\'"></div>'
   + '<div class="htxt"><span>Hoima Catholic Diocese</span><b>Diocesan Youth Conference 2027</b><small>Diocesan Youth Apostolate</small></div>'
@@ -268,7 +302,7 @@ var HEAD = '<div class="chd">'
 
 function front(c, cat) {
   var k = CATS[cat], title = k.label, tsz = title.length > 14 ? "12pt" : "15pt";
-  /* Empty boxes — space for handwriting (no "NAME"/"PARISH" printed) */
+  /* Empty boxes — space for handwriting */
   var boxes = '<div class="nm"></div>' + (k.f2 ? '<div class="nm nm2"></div>' : "");
   var lbl = c.label ? '<div class="lbl">' + E(String(c.label).toUpperCase()) + "</div>" : "";
   return '<div class="cd" style="--c:' + k.color + ';--t:' + k.tc + ';--th:' + (k.th || '#fff') + '"><div class="hole"></div>' + HEAD
@@ -336,10 +370,18 @@ $("g-make").onclick = async function () {
   LAST = { cards: r.data.cards, cat: cat, batch: r.data.batch };
   msg("g-out", '<div class="okbox">✔ <b>' + LAST.cards.length + " " + E(cat) + "</b> cards created (batch " + E(LAST.batch) + "). "
     + "That is " + Math.ceil(LAST.cards.length / 4) + " sheets, double-sided.</div>"
-    + '<div class="btn-row" style="justify-content:flex-start;margin-top:10px"><button class="btn btn-navy" id="g-print" type="button">🖨️ Print now</button><button class="btn btn-ghost dark" id="g-csv" type="button">⬇ Codes (CSV)</button></div>'
+    + '<div class="btn-row" style="justify-content:flex-start;margin-top:10px">'
+    + '<button class="btn btn-navy" id="g-print" type="button">🖨️ Print now</button>'
+    + '<button class="btn btn-ghost dark" id="g-slip" type="button">🧾 Batch slip (for the bag)</button>'
+    + '<button class="btn btn-ghost dark" id="g-csv" type="button">⬇ Codes (CSV)</button>'
+    + '</div>'
     + preview(LAST.cards, cat));
   $("g-print").onclick = function () { printCards(LAST.cards, LAST.cat); };
   $("g-csv").onclick = function () { downloadCodes(LAST.cards, LAST.cat, LAST.batch); };
+  $("g-slip").onclick = async function () {
+    await loadBatchDetail(LAST.batch, LAST.cat);
+    setTimeout(function () { window.printBatchSlip(); }, 250);
+  };
 };
 
 // ---------- leader cards (active parishes; per parish + all) ----------
@@ -366,9 +408,16 @@ $("ld-make-one").onclick = async function () {
   if (!r.data.made) return msg("ld-one-out", '<div class="okbox">' + E(parish) + " already has " + per + " leader card(s). Nothing new was made.</div>");
   LASTL = r.data.cards;
   msg("ld-one-out", '<div class="okbox">✔ <b>' + r.data.made + "</b> leader cards created for <b>" + E(parish) + "</b> (batch " + E(r.data.batch) + ").</div>"
-    + '<div class="btn-row" style="justify-content:flex-start;margin-top:10px"><button class="btn btn-navy" id="ld-one-print" type="button">🖨️ Print now</button></div>'
+    + '<div class="btn-row" style="justify-content:flex-start;margin-top:10px">'
+    + '<button class="btn btn-navy" id="ld-one-print" type="button">🖨️ Print now</button>'
+    + '<button class="btn btn-ghost dark" id="ld-one-slip" type="button">🧾 Batch slip</button>'
+    + '</div>'
     + preview(LASTL, "Youth Leader"));
   $("ld-one-print").onclick = function () { printCards(LASTL, "Youth Leader"); };
+  $("ld-one-slip").onclick = async function () {
+    await loadBatchDetail(r.data.batch, "Youth Leader");
+    setTimeout(function () { window.printBatchSlip(); }, 250);
+  };
 };
 
 $("ld-make").onclick = async function () {
@@ -503,7 +552,8 @@ async function loadStock() {
   var cats = Object.keys(CATS), sts = ["Blank", "Active", "Lost", "Void"], m = {}, bt = {};
   rows.forEach(function (x) {
     var k = x.category + "|" + x.status; m[k] = (m[k] || 0) + 1;
-    var b = bt[x.batch] = bt[x.batch] || { batch: x.batch, category: x.category, total: 0, Blank: 0, Active: 0, Lost: 0, Void: 0, at: x.created_at };
+    var key = x.batch + "|" + x.category;
+    var b = bt[key] = bt[key] || { key: key, batch: x.batch, category: x.category, total: 0, Blank: 0, Active: 0, Lost: 0, Void: 0, at: x.created_at };
     b.total++; b[x.status]++;
   });
   var grand = rows.length;
@@ -514,14 +564,22 @@ async function loadStock() {
     }).join("") + "<tr><td><b>ALL</b></td><td></td><td></td><td></td><td></td><td><b>" + grand + "</b></td></tr></tbody></table>"
     + '<p class="small muted" style="margin:8px 0 14px">Blank = made but not given. Active = given to a person. Lost/Void = cancelled.</p>';
   var list = Object.keys(bt).map(function (k) { return bt[k]; }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
-  html += "<h4 style=\"margin:0 0 6px\">Batches</h4>" + (list.length ? list.map(function (b) {
-    var del = role === "Admin" && b.Blank > 0 ? '<button class="sbtn r" data-del="' + E(b.batch) + '" data-n="' + b.Blank + '">Delete ' + b.Blank + " blank</button>" : "";
-    return '<div class="mrow"><div><b>' + E(b.batch) + '</b> <span class="small muted">' + E(b.category) + " · " + new Date(b.at).toLocaleDateString("en-GB") + "</span><br>"
-      + '<span class="small">' + b.total + " cards: " + b.Blank + " blank, " + b.Active + " given, " + (b.Lost + b.Void) + " cancelled</span></div>" + del + "</div>";
-  }).join("") : '<p class="small muted">No batches yet.</p>');
+  html += "<h4 style=\"margin:0 0 6px\">Batches — click <b>🔎 View</b> to see which numbers are given</h4>"
+    + (list.length ? list.map(function (b) {
+      var del = role === "Admin" && b.Blank > 0 ? '<button class="sbtn r" data-del="' + E(b.batch) + '" data-n="' + b.Blank + '">Delete ' + b.Blank + " blank</button>" : "";
+      return '<div class="mrow"><div><b>' + E(b.batch) + '</b> <span class="small muted">' + E(b.category) + " · " + new Date(b.at).toLocaleDateString("en-GB") + "</span><br>"
+        + '<span class="small">' + b.total + " cards: " + b.Blank + " blank, " + b.Active + " given, " + (b.Lost + b.Void) + " cancelled</span></div>"
+        + '<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">'
+        + '<button class="sbtn y" data-view="' + E(b.batch) + '" data-cat="' + E(b.category) + '">🔎 View</button>'
+        + del
+        + "</div></div>";
+    }).join("") : '<p class="small muted">No batches yet.</p>');
   msg("s-out", html);
 }
+
 $("s-out").addEventListener("click", async function (e) {
+  var v = e.target.closest("[data-view]");
+  if (v) { loadBatchDetail(v.dataset.view, v.dataset.cat); return; }
   var b = e.target.closest("[data-del]"); if (!b) return;
   if (!confirm("Delete the " + b.dataset.n + " BLANK cards of batch " + b.dataset.del + "?\n\nOnly do this if they were never handed out and any printed copies are thrown away. Cards already given to people are never deleted. Card numbers may be used again by the next batch.")) return;
   b.disabled = true;
@@ -530,6 +588,114 @@ $("s-out").addEventListener("click", async function (e) {
   HDYC.toast("Deleted " + r.data.deleted + " blank cards" + (r.data.kept ? " (kept " + r.data.kept + " given or cancelled)" : ""), "ok");
   loadStock();
 });
+
+/* ==================== BATCH DETAIL (View modal) ==================== */
+
+var BM = null;  // {batch, category, list}
+
+function numOf(code) {
+  var m = /(\d+)$/.exec(String(code || ""));
+  return m ? m[1] : code;
+}
+
+function compressRanges(codes) {
+  if (!codes || !codes.length) return "";
+  var nums = codes.map(function (c) { var m = /(\d+)$/.exec(c); return m ? parseInt(m[1], 10) : NaN; })
+    .filter(function (x) { return !isNaN(x); });
+  nums.sort(function (a, b) { return a - b; });
+  if (!nums.length) return "";
+  var out = [], start = nums[0], prev = nums[0];
+  for (var i = 1; i < nums.length; i++) {
+    if (nums[i] === prev + 1) prev = nums[i];
+    else { out.push(rfmt(start, prev)); start = nums[i]; prev = nums[i]; }
+  }
+  out.push(rfmt(start, prev));
+  return out.join(", ");
+  function rfmt(a, b) {
+    var sa = String(a).padStart(4, '0'), sb = String(b).padStart(4, '0');
+    return a === b ? sa : sa + "–" + sb;
+  }
+}
+
+async function loadBatchDetail(batch, category) {
+  $("batchModal").classList.remove("hidden");
+  $("bm-title").textContent = category + " · " + batch;
+  $("bm-range").textContent = "Loading…";
+  $("bm-sum").innerHTML = "";
+  $("bm-summary").innerHTML = "";
+  $("bm-grid").innerHTML = "";
+  $("bm-next").innerHTML = "";
+  $("bm-actions").innerHTML = "";
+
+  var r = await HDYC.sb.from("cards")
+    .select("card_code,status,linked_at,linked_by,label")
+    .eq("batch", batch).eq("category", category)
+    .order("card_code");
+  if (r.error) { $("bm-range").textContent = "Error: " + r.error.message; return; }
+
+  var list = r.data || [];
+  if (!list.length) { $("bm-range").textContent = "No cards in this batch."; return; }
+
+  BM = { batch: batch, category: category, list: list };
+
+  var codes = list.map(function (c) { return c.card_code; });
+  $("bm-range").textContent = codes[0] + "  →  " + codes[codes.length - 1] + "  ·  " + list.length + " cards";
+
+  var active    = list.filter(function (c) { return c.status === "Active"; });
+  var blank     = list.filter(function (c) { return c.status === "Blank"; });
+  var cancelled = list.filter(function (c) { return c.status === "Lost" || c.status === "Void"; });
+  var nextBlank = blank[0] || null;
+
+  $("bm-sum").innerHTML =
+    '<span class="badge ok">🟢 ' + active.length + ' given</span> '
+    + '<span class="badge warn">🟡 ' + blank.length + ' in stock</span> '
+    + '<span class="badge bad">🔴 ' + cancelled.length + ' cancelled</span>';
+
+  $("bm-summary").innerHTML =
+    '<div><b style="color:var(--ok)">Given:</b> <b>' + E(compressRanges(active.map(function (c) { return c.card_code; })) || "—") + '</b></div>'
+    + '<div><b style="color:var(--warn)">In stock:</b> <b>' + E(compressRanges(blank.map(function (c) { return c.card_code; })) || "—") + '</b>'
+    + (nextBlank ? ' &nbsp;·&nbsp; <b style="color:var(--navy)">next → ' + E(numOf(nextBlank.card_code)) + '</b>' : '')
+    + '</div>'
+    + (cancelled.length
+        ? '<div><b style="color:var(--bad)">Cancelled:</b> <b>' + E(compressRanges(cancelled.map(function (c) { return c.card_code; })) || "") + '</b></div>'
+        : "");
+
+  $("bm-grid").innerHTML = list.map(function (c) {
+    var cls = "";
+    if (c.status === "Active")      cls = "bg-active";
+    else if (c.status === "Blank")  cls = "bg-blank";
+    else                            cls = "bg-void";
+    if (nextBlank && c.card_code === nextBlank.card_code) cls += " next";
+    var tip = c.status;
+    if (c.linked_at) tip += " · " + new Date(c.linked_at).toLocaleString();
+    if (c.linked_by) tip += " · " + c.linked_by;
+    if (c.label)     tip += " · " + c.label;
+    return '<div class="bcell ' + cls + '" title="' + E(tip) + '" data-code="' + E(c.card_code) + '" data-status="' + E(c.status) + '">' + E(numOf(c.card_code)) + '</div>';
+  }).join("");
+
+  if (nextBlank) {
+    $("bm-next").innerHTML =
+      '<div class="okbox" style="margin:0">👉 <b>Next blank to hand out:</b> '
+      + '<span style="font-family:\'Courier New\',monospace;font-size:1.05rem">' + E(nextBlank.card_code) + '</span>'
+      + '<br><span class="small muted">Give this one next, then write the person\'s name in the NAME box.</span></div>';
+  } else {
+    $("bm-next").innerHTML =
+      '<div class="warnbox" style="margin:0">No blank cards left in this batch. Generate more via <b>Make &amp; print</b>.</div>';
+  }
+
+  $("bm-actions").innerHTML =
+    '<button class="sbtn y" onclick="window.printBatchSlip()" type="button">🖨️ Print batch slip</button> '
+    + '<button class="sbtn" onclick="document.getElementById(\'batchModal\').classList.add(\'hidden\')" type="button">Close</button>';
+}
+
+window.printBatchSlip = function () {
+  if (!BM) return;
+  document.body.classList.add("print-batch");
+  setTimeout(function () {
+    window.print();
+    setTimeout(function () { document.body.classList.remove("print-batch"); }, 500);
+  }, 200);
+};
 })();
 </script>
 </body>
