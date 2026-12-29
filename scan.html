@@ -61,9 +61,9 @@
     <button class="btn btn-gold btn-block cam-btn" id="cam-toggle" type="button">📷 Start Camera</button>
     <div id="reader" class="hidden"></div>
     <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:16px">
-      <label style="font-weight:600;font-size:.9rem;display:block;margin-bottom:6px">Or type Reg Number</label>
+      <label style="font-weight:600;font-size:.9rem;display:block;margin-bottom:6px">Or type Reg Number / Card Code</label>
       <div style="display:flex;gap:8px">
-        <input id="code" placeholder="HDYC27-I-0001" autocapitalize="characters" style="flex:1">
+        <input id="code" placeholder="HDYC27-I-0001 or HDYC-P-0001" autocapitalize="characters" style="flex:1">
         <button class="btn btn-navy" id="go" type="button">Scan</button>
       </div>
     </div>
@@ -149,7 +149,7 @@ async function syncQueue() {
   var done = 0, flagged = 0;
   while (queue.length) {
     var it = queue[0], r = await rpcScan(it.code, it.service, it.period, "Offline scan " + it.at);
-    if (r.error && isNetErr(r.error)) break;       // still no signal: keep the rest
+    if (r.error && isNetErr(r.error)) break;
     if (r.data && r.data.result === "FLAG") flagged++;
     queue.shift(); done++; saveQ();
   }
@@ -164,13 +164,26 @@ function show(cls, html) {
   $("result").innerHTML = '<div class="res ' + cls + '">' + html + "</div>";
   if (navigator.vibrate) navigator.vibrate(cls === "ok" ? 100 : [100, 50, 100]);
 }
-function who(d) { return "<div class='nm'>" + E(d.full_name || "") + "</div>"; }
+
+// Detect BLOCK placeholder (from admin_activate_block) so gate staff know it is a valid block card
+function isBlockName(name) { return /^BLOCK\s/i.test(String(name || "")); }
+
+function who(d) {
+  var name = String(d.full_name || "");
+  if (isBlockName(name)) {
+    return "<div class='nm'>" + E(name) + "</div><small>Block card · reconcile later</small>";
+  }
+  return "<div class='nm'>" + E(name) + "</div>";
+}
+
 function extra(d) {
   var bits = [];
   if (d.role) bits.push("<div class='role'>" + E(d.role) + "</div>");
   var lodge = d.hostel || d.lodging; if (lodge) bits.push("<small>🏠 " + E(lodge) + "</small>");
+  if (isBlockName(d.full_name)) bits.push("<small>Activated block — accepted at gate</small>");
   return bits.join("");
 }
+
 var last = null; // last request, for supervisor override
 function overrideBtn(label, mode) { return '<button class="ov" data-ov="' + mode + '" type="button">' + label + "</button>"; }
 
