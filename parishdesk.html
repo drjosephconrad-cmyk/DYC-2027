@@ -25,6 +25,11 @@
 .warnbox{background:#fff7de;border:1px solid #f1d58b;color:#7a5c00;border-radius:10px;padding:10px;margin-top:8px;font-size:.9rem}
 .errbox{background:#fdecea;border:1px solid #f5b5ae;color:#8a1c12;border-radius:10px;padding:10px;margin-top:8px;font-size:.9rem}
 .g2{display:grid;grid-template-columns:1fr;gap:10px}@media(min-width:600px){.g2{grid-template-columns:1fr 1fr}}
+.blockrow{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.blockrow .field{flex:1;min-width:220px;margin:0}
+.blk-meta{font-size:.8rem;color:var(--muted);margin-top:6px}
+.blk-chip{display:inline-block;background:#e6eefb;color:var(--navy);border-radius:999px;padding:3px 10px;font-size:.75rem;font-weight:700;margin-right:6px}
+.blk-chip.zero{background:#fdecea;color:#8a1c12}
 </style>
 </head>
 <body data-page="parishdesk">
@@ -47,6 +52,22 @@
     <b>No payments are recorded on this desk.</b> Send anyone with a balance to the <b>Finance / Treasury desk</b> first. Come back here to check status and give the card.
   </div>
 
+  <!-- DESK POOL BLOCK -->
+  <div class="card" style="margin-top:14px">
+    <h3 style="margin-top:0">🎫 Desk Pool block</h3>
+    <p class="small muted" style="margin:0 0 8px">
+      Pick the active block you are giving cards from. Admin/Block Control activates blocks after the Treasurer confirms money.
+    </p>
+    <div class="blockrow">
+      <div class="field">
+        <label>Active block (only blocks with unlinked cards)</label>
+        <select id="pool-block"><option value="">Loading blocks…</option></select>
+      </div>
+      <button class="sbtn" id="pool-refresh" type="button">↻ Refresh</button>
+    </div>
+    <div class="blk-meta" id="pool-meta"></div>
+  </div>
+
   <!-- QUICK LOOKUP -->
   <div class="card" style="margin-top:14px">
     <h3 style="margin-top:0">🔎 Quick Check — Reg No, Name, Phone or Parish</h3>
@@ -59,7 +80,7 @@
         <button class="btn btn-gold btn-block" id="q-go" type="button">Search</button>
       </div>
     </div>
-    <div class="small muted" style="margin-top:6px">Includes officials, clergy, participants and group members.</div>
+    <div class="small muted" style="margin-top:6px">Includes officials, clergy, participants and group members. Block placeholders are hidden.</div>
     <div id="q-res"></div>
   </div>
 
@@ -112,6 +133,7 @@
         <span class="small">Selected</span> <b id="sel-n">0</b>
         <span class="small">ready</span> · <b id="sel-unpaid" style="color:#ffb4a8">0</b>
         <span class="small">unpaid</span>
+        <div class="small" id="bar-block" style="margin-top:4px;opacity:.85">Block: —</div>
       </div>
       <button class="btn btn-gold" id="assign" type="button">🪪 Give Cards to Selected</button>
     </div>
@@ -154,11 +176,21 @@ $("who").textContent = (sess.data.session.user.email || "") + " · " + role;
 
 function n(v) { return Number(v || 0).toLocaleString("en-UG"); }
 function msg(html) { $("msg").innerHTML = html; }
+function msgQ(html) { $("q-res").innerHTML = html; }
 
 $("out").onclick = async function () {
   await HDYC.sb.auth.signOut();
   location.href = "/signin.html";
 };
+
+// ---------- ROLE -> CATEGORY (same as SQL _role_card_cat) ----------
+function catOfRole(r) {
+  r = String(r || "").toLowerCase();
+  if (/clergy|priest|chaplain/.test(r)) return "Clergy";
+  if (/organi|official/.test(r)) return "Organizing Team";
+  if (/leader|coordinator/.test(r)) return "Youth Leader";
+  return "Participant";
+}
 
 // ---------- LOAD ALL PEOPLE & CARDS ----------
 var ALL = [], CARDS = [], PARISHES = [], DATA = null, CUR = "", SEL = {};
@@ -191,7 +223,7 @@ function isPaid(p) {
   if (bal > 0) return false;
   var f = feeOf(p), pd = paidOf(p);
   if (f > 0) return pd >= f;
-  return true; // zero fee (officials/clergy) or no fee data
+  return true;
 }
 
 function hydrateCards() {
@@ -226,7 +258,9 @@ function groupLabel(p) {
 async function loadAll() {
   $("p-list").innerHTML = '<p class="muted small">Loading all participants…</p>';
   try {
-    ALL = await fetchAll("participants");
+    var raw = await fetchAll("participants");
+    // Hide BLOCK placeholders from the desk lists. They are only for the gate.
+    ALL = raw.filter(function (p) { return !/^BLOCK\s/i.test(String(p.full_name || "")); });
   } catch (e) {
     $("p-list").innerHTML = '<div class="errbox">Could not load participants: ' + E(e.message || e) + "</div>";
     return;
@@ -267,6 +301,86 @@ $("p-list").addEventListener("click", function (e) {
   if (r) openParish(r.dataset.p);
 });
 
+// ---------- DESK POOL BLOCKS ----------
+async function loadPoolBlocks(preserve) {
+  var sel = $("pool-block");
+  var prev = preserve ? sel.value : "";
+  sel.innerHTML = '<option value="">Loading blocks…</option>';
+  $("pool-meta").textContent = "";
+
+  var r = await HDYC.sb.from("v_block_status")
+    .select("allocation_id,parish,category,batch_label,unlinked,reconciled,active_cards,quantity,status")
+    .eq("status", "Open")
+    .order("allocated_at", { ascending: false });
+
+  if (r.error) {
+    sel.innerHTML = '<option value="">— blocks unavailable —</option>';
+    $("pool-meta").innerHTML = '<span style="color:var(--bad)">' + E(r.error.message) + "</span>";
+    return;
+  }
+
+  var list = (r.data || []).filter(function (b) { return Number(b.unlinked) > 0; });
+
+  if (!list.length) {
+    sel.innerHTML = '<option value="">No open blocks with unlinked cards. Ask Admin to activate one.</option>';
+    $("pool-meta").innerHTML = '<span style="color:var(--bad)">No active Desk Pool block available.</span>';
+    updateBarBlock();
+    return;
+  }
+
+  // group by category for easy reading
+  list.sort(function (a, b) {
+    if (a.category !== b.category) return String(a.category).localeCompare(String(b.category));
+    return String(a.parish).localeCompare(String(b.parish));
+  });
+
+  var html = '<option value="">— choose a block —</option>';
+  list.forEach(function (b) {
+    var label = b.category + " · " + (b.parish || "") + (b.batch_label ? " · " + b.batch_label : "") + " (" + b.unlinked + " left)";
+    html += '<option value="' + E(b.allocation_id) + '" data-cat="' + E(b.category) + '" data-parish="' + E(b.parish || "") + '" data-label="' + E(b.batch_label || "") + '" data-left="' + b.unlinked + '">' + E(label) + "</option>";
+  });
+  sel.innerHTML = html;
+
+  if (prev && list.some(function (b) { return b.allocation_id === prev; })) {
+    sel.value = prev;
+  }
+  updateBarBlock();
+}
+
+function selectedBlock() {
+  var sel = $("pool-block");
+  var o = sel.options[sel.selectedIndex];
+  if (!sel.value || !o) return null;
+  return {
+    id: sel.value,
+    cat: o.dataset.cat || "",
+    parish: o.dataset.parish || "",
+    label: o.dataset.label || "",
+    left: Number(o.dataset.left || 0),
+    text: o.textContent
+  };
+}
+
+function updateBarBlock() {
+  var b = selectedBlock();
+  var el = $("bar-block");
+  if (!el) return;
+  if (!b) { el.textContent = "Block: — (choose a Desk Pool block above)"; return; }
+  el.textContent = "Block: " + b.cat + " · " + b.parish + (b.label ? " · " + b.label : "") + " (" + b.left + " left)";
+}
+
+$("pool-block").onchange = function () {
+  var b = selectedBlock();
+  $("pool-meta").innerHTML = b
+    ? '<span class="blk-chip">' + E(b.cat) + "</span><span class=\"blk-chip\">" + E(b.parish) + "</span><span class=\"blk-chip " + (b.left > 0 ? "" : "zero") + "\">" + b.left + " unlinked left</span>"
+    : "";
+  updateBarBlock();
+};
+$("pool-refresh").onclick = async function () {
+  await loadPoolBlocks(true);
+  HDYC.toast("Blocks refreshed", "ok");
+};
+
 // ---------- QUICK LOOKUP ----------
 function cleanQ(s) {
   return String(s || "").trim().replace(/[,()%_"]/g, " ").replace(/\s+/g, " ");
@@ -274,7 +388,7 @@ function cleanQ(s) {
 
 function lookupSearch(raw) {
   var q = cleanQ(raw);
-  if (!q) return $("q-res").innerHTML = '<div class="warnbox">Enter a reg number, name, phone or parish.</div>';
+  if (!q) return msgQ('<div class="warnbox">Enter a reg number, name, phone or parish.</div>');
   var ql = q.toLowerCase();
   var digits = q.replace(/\D/g, "");
 
@@ -289,7 +403,7 @@ function lookupSearch(raw) {
   }).slice(0, 50);
 
   if (!rows.length) {
-    $("q-res").innerHTML = '<div class="errbox">No match for <b>' + E(q) + "</b>.</div>";
+    msgQ('<div class="errbox">No match for <b>' + E(q) + "</b>.</div>");
     return;
   }
 
@@ -308,15 +422,17 @@ function lookupSearch(raw) {
       + (cardCode ? '<div class="small muted">Card: ' + E(cardCode) + "</div>" : '<div class="small muted">No card yet</div>')
       + "</div></div>"
       + (!paid ? '<div class="warnbox">Send to <b>Finance / Treasury desk</b> to clear UGX ' + n(bal) + ".</div>" : "")
-      + (canAssign ? '<div style="margin-top:8px"><button class="btn btn-gold q-assign" type="button" data-reg="' + E(p.reg_number || "") + '">🪪 Give Card Now</button></div>' : "")
+      + (canAssign ? '<div style="margin-top:8px"><button class="btn btn-gold q-assign" type="button" data-reg="' + E(p.reg_number || "") + '" data-role="' + E(p.role || "") + '">🪪 Give Card Now</button></div>' : "")
       + (p.parish ? '<div style="margin-top:8px"><button class="sbtn q-open-parish" type="button" data-p="' + E(p.parish) + '">Open parish</button></div>' : "")
       + "</div>";
   }).join("");
-  $("q-res").innerHTML = html;
+  msgQ(html);
 
   $("q-res").querySelectorAll(".q-assign").forEach(function (btn) {
     btn.onclick = async function () {
       var reg = String(btn.dataset.reg || "").toUpperCase();
+      var prole = btn.dataset.role || "";
+      autoPickBlock(catOfRole(prole));
       btn.disabled = true; btn.textContent = "Assigning…";
       var res = await assignCards([reg]);
       btn.disabled = false; btn.textContent = "🪪 Give Card Now";
@@ -324,8 +440,12 @@ function lookupSearch(raw) {
         btn.insertAdjacentHTML("afterend", '<div class="errbox">' + E(res.message) + "</div>");
         return;
       }
-      var cardInfo = res.assigned && res.assigned[0] ? (res.assigned[0].card_code || res.assigned[0].serial || res.assigned[0].qr_token || "") : "";
-      btn.insertAdjacentHTML("afterend", '<div class="okbox">✔ Card assigned' + (cardInfo ? ": <b>" + E(cardInfo) + "</b>" : "") + ".</div>");
+      var cardInfo = res.assigned && res.assigned[0] ? (res.assigned[0].card_code || "") : "";
+      var extraWarn = "";
+      if (res.skipped && res.skipped.length) {
+        extraWarn = '<div class="warnbox">Skipped: ' + res.skipped.map(function (x) { return E(x.full_name || x.reg_number) + " — " + E(x.reason || ""); }).join("<br>") + "</div>";
+      }
+      btn.insertAdjacentHTML("afterend", '<div class="okbox">✔ Card assigned' + (cardInfo ? ": <b>" + E(cardInfo) + "</b>" : "") + ".</div>" + extraWarn);
       btn.remove();
       HDYC.toast("Card assigned", "ok");
     };
@@ -340,6 +460,20 @@ $("q-go").onclick = function () { lookupSearch($("q-reg").value); };
 $("q-reg").onkeydown = function (e) {
   if (e.key === "Enter") { e.preventDefault(); lookupSearch($("q-reg").value); }
 };
+
+// ---------- AUTO-PICK BLOCK BY CATEGORY ----------
+function autoPickBlock(cat) {
+  var sel = $("pool-block");
+  if (!cat) return;
+  var cur = selectedBlock();
+  if (cur && cur.cat === cat && cur.left > 0) return; // already good
+  var opts = Array.prototype.slice.call(sel.options);
+  var match = opts.filter(function (o) { return o.value && o.dataset.cat === cat && Number(o.dataset.left || 0) > 0; })[0];
+  if (match) {
+    sel.value = match.value;
+    sel.onchange();
+  }
+}
 
 // ---------- ONE PARISH ----------
 function openParish(name) {
@@ -356,16 +490,16 @@ function openParish(name) {
     groups[g]++;
   });
   var opts = '<option value="all">All groups and individuals</option><option value="ind">Individuals only</option>';
-  Object.keys(groups).sort().forEach(function (g, i) {
+  window.__GROUPS = Object.keys(groups).sort();
+  window.__GROUPS.forEach(function (g, i) {
     if (g === "Individual") return;
     opts += '<option value="g' + i + '">' + E(g) + " (" + groups[g] + ")</option>";
   });
-  // Store group map on window for filter
-  window.__GROUPS = Object.keys(groups).sort();
   $("f-group").innerHTML = opts;
   $("f-show").value = "paid_nocard";
   $("pp-q").value = "";
   drawPeople();
+  updateBarBlock();
 }
 
 function shown() {
@@ -408,7 +542,7 @@ function drawPeople() {
     var hasCard = !!p.card_code;
     var ready = paidOk && !hasCard;
     return '<label class="pl">'
-      + '<input type="checkbox" data-r="' + E(p.reg_number) + '"' + (SEL[p.reg_number] ? " checked" : "") + (ready ? "" : " disabled") + ">"
+      + '<input type="checkbox" data-r="' + E(p.reg_number) + '" data-role="' + E(p.role || "") + '"' + (SEL[p.reg_number] ? " checked" : "") + (ready ? "" : " disabled") + ">"
       + '<div class="nm"><b>' + E(p.full_name) + "</b>"
       + '<span class="small muted">' + E(p.reg_number) + " · " + E(groupLabel(p)) + (p.role ? " · " + E(p.role) : "") + (p.phone ? " · " + E(p.phone) : "") + "</span></div>"
       + '<div style="text-align:right">'
@@ -453,24 +587,47 @@ $("back").onclick = function () {
   buildParishes();
 };
 
-// ---------- ASSIGN CARDS ----------
+// ---------- ASSIGN CARDS (from Desk Pool block) ----------
 async function assignCards(regs) {
-  var r = await HDYC.sb.rpc("assign_cards_bulk", { p_regs: regs });
+  var b = selectedBlock();
+  if (!b) {
+    // try auto-pick based on first reg's participant category
+    var first = ALL.filter(function (x) { return String(x.reg_number || "").toUpperCase() === String(regs[0] || "").toUpperCase(); })[0];
+    if (first) autoPickBlock(catOfRole(first.role));
+    b = selectedBlock();
+  }
+  if (!b) {
+    return { ok: false, message: "No Desk Pool block selected. Choose a block above, or ask Admin / Block Control to activate one." };
+  }
+
+  var r = await HDYC.sb.rpc("desk_link_block_bulk", { p_regs: regs, p_allocation_id: b.id });
   if (r.error) return { ok: false, message: r.error.message };
   var d = r.data || {};
   if (d.error) {
-    if (d.error === "no_card" || d.error === "not_enough_cards") {
-      return { ok: false, message: "Not enough blank cards (" + (d.detail || d.error) + "). Print more in Make / Print Cards, then try again." };
-    }
-    return { ok: false, message: d.error };
+    var map = {
+      block_not_found: "That block was not found.",
+      block_not_open: "That block is closed. Choose another.",
+      bad_input: "Bad input."
+    };
+    return { ok: false, message: map[d.error] || d.error };
   }
+
   var assigned = Array.isArray(d.assigned) ? d.assigned : [];
   assigned.forEach(function (a) {
     var reg = String(a.reg_number || "").toUpperCase();
     var p = ALL.filter(function (x) { return String(x.reg_number || "").toUpperCase() === reg; })[0];
-    if (p) p.card_code = a.card_code || a.serial || a.qr_token || "Assigned";
+    if (p) p.card_code = a.card_code || "";
   });
-  return { ok: true, data: d, assigned: assigned };
+
+  // refresh blocks so counts reflect what was consumed
+  await loadPoolBlocks(true);
+
+  return {
+    ok: true,
+    data: d,
+    assigned: assigned,
+    skipped: Array.isArray(d.skipped) ? d.skipped : []
+  };
 }
 
 $("assign").onclick = async function () {
@@ -482,7 +639,14 @@ $("assign").onclick = async function () {
   });
   if (unpaidSel > 0) return msg('<div class="errbox">' + unpaidSel + " selected person(s) have not paid. Send them to the Finance / Treasury desk first.</div>");
   if (!ready.length) return msg('<div class="warnbox">Select at least one paid person who does not have a card yet.</div>');
-  if (!confirm("Give cards to " + ready.length + " paid person(s) in " + CUR + "?")) return;
+
+  // auto-pick a block if possible
+  var first = (DATA.people || []).filter(function (p) { return SEL[p.reg_number] && isPaid(p) && !p.card_code; })[0];
+  if (first) autoPickBlock(catOfRole(first.role));
+
+  var b = selectedBlock();
+  if (!b) return msg('<div class="errbox">Choose a Desk Pool block above first. Ask Admin to activate a block if none is listed.</div>');
+  if (!confirm("Give cards to " + ready.length + " paid person(s) in " + CUR + " from block: " + b.cat + " · " + b.parish + (b.label ? " · " + b.label : "") + " (" + b.left + " left)?")) return;
 
   this.disabled = true; msg('<p class="small muted">Assigning cards…</p>');
   var res = await assignCards(ready);
@@ -492,20 +656,27 @@ $("assign").onclick = async function () {
   var d = res.data || {};
   var nAssigned = res.assigned.length;
   var detail = res.assigned.map(function (a) {
-    return (a.full_name || a.reg_number || "") + (a.card_code || a.serial ? " → " + (a.card_code || a.serial) : "");
+    return (a.full_name || a.reg_number || "") + (a.card_code ? " → " + a.card_code : "");
   }).join("<br>");
-  msg('<div class="okbox">✔ Assigned <b>' + nAssigned + "</b> card(s)."
-    + (d.skipped_unpaid ? " Skipped " + d.skipped_unpaid + " unpaid." : "")
-    + (d.skipped_already_have_card ? " " + d.skipped_already_have_card + " already had cards." : "")
+  var skippedHtml = "";
+  if (res.skipped && res.skipped.length) {
+    skippedHtml = '<div class="warnbox"><b>Skipped (' + res.skipped.length + "):</b><br>"
+      + res.skipped.map(function (x) { return E(x.full_name || x.reg_number) + " — " + E(x.reason || ""); }).join("<br>") + "</div>";
+  }
+
+  msg('<div class="okbox">✔ Assigned <b>' + nAssigned + "</b> card(s) from block <b>" + E(b.cat) + " · " + E(b.parish) + (b.label ? " · " + E(b.label) : "") + "</b>."
     + (detail ? '<div class="small" style="margin-top:8px">' + E(detail).replace(/&lt;br&gt;/g, "<br>") + "</div>" : "")
-    + '<div class="small" style="margin-top:8px">If these are blank/generic cards, print them from <a href="/cards.html">Make / Print Cards</a>.</div>'
-    + "</div>");
+    + '<div class="small" style="margin-top:8px">Write each person\'s name on the card using the code shown above.</div>'
+    + "</div>" + skippedHtml);
+
   HDYC.toast("Assigned " + nAssigned + " card(s)", "ok");
   SEL = {};
   drawPeople();
 };
 
-loadAll();
+// ---------- INIT ----------
+await loadPoolBlocks(false);
+await loadAll();
 })();
 </script>
 </body>
