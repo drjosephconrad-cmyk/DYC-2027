@@ -50,7 +50,7 @@
   <!-- 3. TEAM / PARISH -->
   <form class="card hidden" id="form-s">
     <h3>Team & Parish Login</h3>
-    <p class="small muted">For Admins, Treasurers, Protocol, and Parish Leaders.</p>
+    <p class="small muted">For Admins, Treasurers, Protocol, Parish Desk, and Parish Leaders.</p>
     <div class="field"><label>Email</label><input id="s-email" type="email" autocomplete="username"></div>
     <div class="field"><label>Password</label><input id="s-pass" type="password" autocomplete="current-password"></div>
     <button class="btn btn-gold btn-block" id="s-btn" type="submit">Sign In</button>
@@ -141,17 +141,43 @@ document.addEventListener("DOMContentLoaded", function(){
     await routeUser(r.data.user);
   };
 
-  // --- 4. SMART ROUTING (Sends users to the correct page) ---
+  // --- 4. SMART ROUTING ---
   async function routeUser(user) {
     if (!user) return;
     var uid = user.id;
     
-    // A. Check Team Members (Admin, Treasurer, Protocol)
-    var t = await HDYC.sb.from("team_members").select("role").eq("user_id", uid).limit(1);
-    if (t.data && t.data.length > 0) {
-      var role = t.data[0].role || "Admin";
-      if (role === "Treasurer") { location.href = "/treasury.html"; return; }
-      location.href = "/dashboard.html"; return; // Protocol & Admin go here
+    // A. Get active team role (respects active = true)
+    var role = "";
+    try {
+      var rr = await HDYC.sb.rpc("get_my_role");
+      if (!rr.error && rr.data) role = rr.data;
+    } catch(x) {}
+
+    // Fallback query if RPC returns nothing
+    if (!role) {
+      var t = await HDYC.sb
+        .from("team_members")
+        .select("role, active")
+        .eq("user_id", uid)
+        .neq("active", false)
+        .limit(1);
+      if (t.data && t.data.length > 0) role = t.data[0].role || "";
+    }
+
+    if (role) {
+      // Cards / Registration desk: straight to Parish Desk, no Command Center
+      if (role === "Parish Desk") {
+        location.href = "/parishdesk.html";
+        return;
+      }
+      // Finance desk: Treasury table
+      if (role === "Treasurer") {
+        location.href = "/treasury.html";
+        return;
+      }
+      // Admin & Protocol: Command Center
+      location.href = "/dashboard.html";
+      return;
     }
     
     // B. Check Gate/Scanner Staff
