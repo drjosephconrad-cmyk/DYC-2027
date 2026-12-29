@@ -39,7 +39,7 @@
       <a class="sbtn" href="/scan.html">📷 Scanner</a>
       <a class="sbtn" href="/badges.html">🖨️ Badges</a>
       <a class="sbtn" href="/cards.html">🪪 Cards</a>
-      <a class="sbtn" href="/desk.html" style="background:#1f8f4e">🏛️ Parish Desk</a>
+      <a class="sbtn" href="/parishdesk.html" style="background:#1f8f4e">🏛️ Parish Desk</a>
       <button class="sbtn g" id="refresh">Refresh</button>
       <button class="sbtn r" id="out">Sign Out</button>
     </div>
@@ -291,6 +291,7 @@ var ALL_TABS = ["overview","regs","groups","parish","lodging","announce","push",
 
 function n(v) { return Number(v || 0).toLocaleString("en-UG"); }
 function bc(s) { return s === "Paid" ? "ok" : (s === "Partial" ? "warn" : "bad"); }
+function canFinance() { return USER_ROLE === "Admin" || USER_ROLE === "Treasurer"; }
 
 // ---------- TABS ----------
 $("tabs").onclick = function (e) {
@@ -314,7 +315,7 @@ $("tabs").onclick = function (e) {
 function applyRoleRestrictions() {
   var TABS = {
     Admin:      ALL_TABS,
-    Treasurer:  ["overview","parish","regs","comms","exports","team"],
+    Treasurer:  ["overview","regs","groups","parish","comms","exports","team"],
     Protocol:   ["overview","regs","audit","tickets"],
     Kitchen:    ["overview","lodging","tickets"],
     Health:     ["overview","regs"],
@@ -324,11 +325,13 @@ function applyRoleRestrictions() {
   document.querySelectorAll("#tabs button").forEach(function (tab) {
     tab.style.display = allowed.indexOf(tab.dataset.t) === -1 ? "none" : "";
   });
-  if (USER_ROLE === "Health") {
-    var th = document.querySelector("#t-regs thead th:last-child");
-    if (th) th.style.display = "none";
-  }
+
+  // Only Admin / Treasurer have Pay or Delete actions in Individuals table
+  var showActions = canFinance();
+  var th = document.querySelector("#t-regs thead th:last-child");
+  if (th) th.style.display = showActions ? "" : "none";
 }
+
 function applyExportRoles() {
   document.querySelectorAll("#exp-grid [data-r]").forEach(function (el) {
     el.style.display = el.dataset.r.split(",").indexOf(USER_ROLE) > -1 ? "" : "none";
@@ -421,6 +424,24 @@ async function init() {
 
     var roleQuery = await HDYC.sb.rpc("get_my_role");
     USER_ROLE = (roleQuery.data || "").trim();
+
+    // Fallback if RPC returns empty
+    if (!USER_ROLE) {
+      var tmRole = await HDYC.sb
+        .from("team_members")
+        .select("role")
+        .eq("user_id", user.id)
+        .neq("active", false)
+        .limit(1);
+      if (tmRole.data && tmRole.data[0]) USER_ROLE = (tmRole.data[0].role || "").trim();
+    }
+
+    // Parish / Cards desk never enters Command Center: go straight to Parish Desk
+    if (USER_ROLE === "Parish Desk") {
+      location.replace("/parishdesk.html");
+      return;
+    }
+
     if (!USER_ROLE) {
       alert("Your account has no dashboard role yet. Ask the Admin to assign one.");
       await HDYC.sb.auth.signOut(); location.href = "/signin.html#team"; return;
@@ -439,7 +460,7 @@ async function init() {
     } catch (e) { /* ignore */ }
 
     $("who").textContent = fullName + " · " + USER_ROLE;
-    if (USER_ROLE === "Admin" || USER_ROLE === "Treasurer") $("treasuryBtn").style.display = "inline-block";
+    if (canFinance()) $("treasuryBtn").style.display = "inline-block";
 
     applyRoleRestrictions();
     applyExportRoles();
@@ -502,18 +523,26 @@ function renderRegs() {
     if (!q) return true;
     return ((x.reg_number || "") + " " + (x.full_name || "") + " " + (x.phone || "") + " " + (x.parish || "")).toLowerCase().indexOf(q) > -1;
   });
-  var readOnly = (USER_ROLE === "Health");
+
+  var canPay = canFinance();
+  var canDelete = (USER_ROLE === "Admin");
+  var showActions = canPay || canDelete;
+  var colCount = showActions ? 8 : 7;
 
   $("tbody").innerHTML = rows.map(function (x) {
     var firstName = String(x.full_name || "Friend").split(" ")[0];
     var waText = "Hi " + firstName + ", this is DYC 2027. Your balance is UGX " + n(x.balance) + ". Please pay to secure your pass.";
     var waLink = "https://wa.me/256" + String(x.phone || "").replace(/^0/, "") + "?text=" + encodeURIComponent(waText);
+
     var actions = "";
-    if (!readOnly) {
-      actions = (Number(x.balance || 0) > 0 ? '<button class="sbtn g" data-act="pay" data-reg="' + E(x.reg_number) + '" data-name="' + E(x.full_name || "").replace(/"/g, "&quot;") + '" data-bal="' + Number(x.balance || 0) + '" data-phone="' + E(x.phone || "") + '">Pay</button> ' : "")
-        + (Number(x.balance || 0) > 0 && x.phone ? '<a class="sbtn w" href="' + waLink + '" target="_blank" title="WhatsApp">💬</a>' : "")
-        + ' <button class="sbtn r" data-act="del" data-reg="' + E(x.reg_number) + '" data-name="' + E(x.full_name || "").replace(/"/g, "&quot;") + '" data-paid="' + Number(x.paid || 0) + '">🗑️</button>';
+    if (canPay && Number(x.balance || 0) > 0) {
+      actions += '<button class="sbtn g" data-act="pay" data-reg="' + E(x.reg_number) + '" data-name="' + E(x.full_name || "").replace(/"/g, "&quot;") + '" data-bal="' + Number(x.balance || 0) + '" data-phone="' + E(x.phone || "") + '">Pay</button> ';
+      if (x.phone) actions += '<a class="sbtn w" href="' + waLink + '" target="_blank" title="WhatsApp">💬</a> ';
     }
+    if (canDelete) {
+      actions += '<button class="sbtn r" data-act="del" data-reg="' + E(x.reg_number) + '" data-name="' + E(x.full_name || "").replace(/"/g, "&quot;") + '" data-paid="' + Number(x.paid || 0) + '">🗑️</button>';
+    }
+
     return "<tr>"
       + "<td><b>" + E(x.reg_number || "") + "</b></td>"
       + '<td><a href="/participant.html?reg=' + encodeURIComponent(x.reg_number || "") + '" style="color:var(--navy);font-weight:700;text-decoration:underline">' + E(x.full_name || "") + "</a></td>"
@@ -522,9 +551,9 @@ function renderRegs() {
       + "<td>" + E(x.hostel || "—") + "</td>"
       + "<td>" + n(x.paid) + " / " + n(x.fee) + "</td>"
       + '<td><span class="badge ' + bc(x.payment_status) + '">' + E(x.payment_status || "Unpaid") + "</span></td>"
-      + (readOnly ? "" : "<td>" + actions + "</td>")
+      + (showActions ? "<td>" + actions + "</td>" : "")
       + "</tr>";
-  }).join("") || '<tr><td colspan="8" class="muted">No registrations found.</td></tr>';
+  }).join("") || '<tr><td colspan="' + colCount + '" class="muted">No registrations found.</td></tr>';
 }
 $("q").oninput = renderRegs;
 
@@ -564,8 +593,16 @@ window.viewGroup = async function (groupRef) {
 };
 
 function renderParish() {
+  var canPay = canFinance();
   $("parish-tbody").innerHTML = PC.map(function (x) {
-    return "<tr><td><b>" + E(x.parish || "") + "</b></td><td>" + E(x.vicariate || "") + "</td><td>" + n(x.due) + "</td><td>" + n(x.paid) + "</td><td>" + n(x.balance) + '</td><td><span class="badge ' + bc(x.status) + '">' + E(x.status || "") + "</span></td><td>" + (Number(x.balance || 0) > 0 ? '<button class="sbtn g" data-parish="' + E(x.parish || "") + '" data-bal="' + Number(x.balance || 0) + '">Record</button>' : "✅") + "</td></tr>";
+    var bal = Number(x.balance || 0);
+    var actionCell = "✅";
+    if (bal > 0) {
+      actionCell = canPay
+        ? '<button class="sbtn g" data-parish="' + E(x.parish || "") + '" data-bal="' + bal + '">Record</button>'
+        : "—";
+    }
+    return "<tr><td><b>" + E(x.parish || "") + "</b></td><td>" + E(x.vicariate || "") + "</td><td>" + n(x.due) + "</td><td>" + n(x.paid) + "</td><td>" + n(x.balance) + '</td><td><span class="badge ' + bc(x.status) + '">' + E(x.status || "") + "</span></td><td>" + actionCell + "</td></tr>";
   }).join("") || '<tr><td colspan="7" class="muted">No parishes loaded.</td></tr>';
 }
 
@@ -910,6 +947,7 @@ document.addEventListener("click", async function (e) {
   var b = e.target.closest("[data-act], [data-parish]"); if (!b) return;
 
   if (b.dataset.act === "pay") {
+    if (!canFinance()) return alert("Only Finance (Treasurer) or Admin can record payments.");
     modalMode = "individual"; activeReg = b.dataset.reg; activePhone = b.dataset.phone || "";
     $("modal-title").textContent = "💵 Record Payment";
     $("m-sub").innerHTML = "For: <b>" + E(b.dataset.name) + "</b> (" + E(activeReg) + ")<br>Outstanding: <b>UGX " + n(b.dataset.bal) + "</b>";
@@ -917,6 +955,7 @@ document.addEventListener("click", async function (e) {
     $("payModal").classList.remove("hidden");
   }
   else if (b.dataset.act === "del") {
+    if (USER_ROLE !== "Admin") return alert("Only Admin can delete registrations.");
     var name = b.dataset.name, paid = parseInt(b.dataset.paid, 10);
     var warning = paid > 0 ? "⚠️ WARNING: " + name + " has already paid UGX " + paid.toLocaleString() + ".\n\nDeleting them will also delete their payment record. Continue?" : "Are you sure you want to delete " + name + "?";
     if (!confirm(warning)) return;
@@ -927,6 +966,7 @@ document.addEventListener("click", async function (e) {
     HDYC.toast(name + " deleted.", "ok"); load();
   }
   else if (b.dataset.act === "del-group") {
+    if (USER_ROLE !== "Admin") return alert("Only Admin can delete groups.");
     var ref  = b.dataset.ref || "";
     var nm   = b.dataset.name || ref;
     var cnt  = parseInt(b.dataset.count || "0", 10);
@@ -953,6 +993,7 @@ document.addEventListener("click", async function (e) {
     return;
   }
   else if (b.dataset.parish) {
+    if (!canFinance()) return alert("Only Finance (Treasurer) or Admin can record parish contributions.");
     modalMode = "parish"; activeParish = b.dataset.parish;
     $("modal-title").textContent = "⛪ Record Parish Contribution";
     $("m-sub").innerHTML = "For: <b>" + E(activeParish) + "</b><br>Outstanding: <b>UGX " + n(b.dataset.bal) + "</b>";
@@ -964,6 +1005,7 @@ document.addEventListener("click", async function (e) {
 $("m-cancel").onclick = function () { $("payModal").classList.add("hidden"); };
 
 $("m-save").onclick = async function () {
+  if (!canFinance()) return alert("Only Finance (Treasurer) or Admin can record payments.");
   var amt = parseInt($("m-amt").value, 10);
   if (!(amt > 0)) return alert("Enter a valid amount.");
   var b = this; b.disabled = true; b.textContent = "Saving...";
@@ -1057,4 +1099,4 @@ init();
 });
 </script>
 </body>
-  </html>
+</html>
